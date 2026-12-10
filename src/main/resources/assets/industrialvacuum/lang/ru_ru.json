@@ -1,0 +1,8 @@
+{
+  "itemGroup.industrialvacuum": "Промышленный пылесос",
+  "block.industrialvacuum.vacuum": "Промышленный пылесос",
+  "block.industrialvacuum.barn": "Промышленный амбар",
+  "block.industrialvacuum.duct": "Воздуховод",
+  "message.industrialvacuum.barn": "Амбар: %s / %s предметов | собрано %s | выгружено %s",
+  "message.industrialvacuum.vacuum": "Пылесос: %s FE | целей %s | соединение %s"
+}

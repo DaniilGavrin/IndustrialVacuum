@@ -1,5 +1,8 @@
 {
-  "itemGroup.industrialvacuum": "Example Mod Tab",
-  "block.industrialvacuum.example_block": "Example Block",
-  "item.industrialvacuum.example_item": "Example Item"
+  "itemGroup.industrialvacuum": "Industrial Vacuum",
+  "block.industrialvacuum.vacuum": "Industrial Vacuum",
+  "block.industrialvacuum.barn": "Industrial Barn",
+  "block.industrialvacuum.duct": "Vacuum Duct",
+  "message.industrialvacuum.barn": "Barn: %s / %s items | collected %s | exported %s",
+  "message.industrialvacuum.vacuum": "Vacuum: %s FE | targets %s | duct route %s"
 }

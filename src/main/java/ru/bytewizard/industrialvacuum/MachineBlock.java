@@ -1,0 +1,50 @@
+package ru.bytewizard.industrialvacuum;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.*;
+
+public final class MachineBlock extends BaseEntityBlock {
+    private final boolean vacuum;
+    public MachineBlock(Properties properties, boolean vacuum) { super(properties); this.vacuum = vacuum; }
+    private static final MapCodec<MachineBlock> VACUUM_CODEC = simpleCodec(p -> new MachineBlock(p, true));
+    private static final MapCodec<MachineBlock> BARN_CODEC = simpleCodec(p -> new MachineBlock(p, false));
+    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return vacuum ? VACUUM_CODEC : BARN_CODEC; }
+    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+    @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return vacuum ? new VacuumEntity(pos, state) : new BarnEntity(pos, state);
+    }
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return !level.isClientSide && vacuum ? createTickerHelper(type, IndustrialVacuum.VACUUM_BE.get(), VacuumEntity::tick) : null;
+    }
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return Block.box(1, 1, 1, 15, 16, 15);
+    }
+    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!state.is(old.getBlock())) DuctNetwork.invalidate(level);
+    }
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock())) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof BarnEntity barn) barn.dropContents(level, pos);
+            DuctNetwork.invalidate(level);
+        }
+        super.onRemove(state, level, pos, next, moving);
+    }
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof BarnEntity barn) player.displayClientMessage(Component.translatable("message.industrialvacuum.barn", barn.total(), barn.capacity(), barn.collected(), barn.exported()), false);
+            if (be instanceof VacuumEntity v) player.displayClientMessage(Component.translatable("message.industrialvacuum.vacuum", v.energy().getEnergyStored(), v.targetCount(), v.hasRoute() ? "OK" : "--"), false);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+}
