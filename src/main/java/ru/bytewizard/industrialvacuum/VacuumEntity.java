@@ -15,7 +15,23 @@ import java.util.*;
 
 public final class VacuumEntity extends BlockEntity {
     private static final String CLAIM="industrialvacuum_owner", UNTIL="industrialvacuum_until";
-    private final Power power=new Power();
+    private final Power power;
+    private int rayBudget,speedLimit;
+    public MachineTier tier(){return MachineTier.of(getBlockState());}
+    public int rayBudget(){return rayBudget==0?Math.min(tier().rays,Config.RAYS_PER_SCAN.get()*(1<<tier().ordinal())):rayBudget;}
+    public int speedLimit(){return speedLimit==0?tier().speed:speedLimit;}
+    public int targetLimit(){return Math.min(tier().targets,Math.max(1,(rayBudget()*2+2)/3));}
+    public int energyCost(){
+        double factor=Math.max(rayBudget()/48.0,speedLimit()/75.0);
+        return Math.max(1,(int)Math.ceil(Config.ENERGY_COST.get()*factor));
+    }
+    public void performance(int field,int value){
+        if(field==0)rayBudget=Math.max(1,Math.min(tier().rays,value));
+        else if(field==1)speedLimit=Math.max(5,Math.min(tier().speed,value));
+        else return;
+        setChanged();
+    }
+    public void preset(int index){if(index<0||index>tier().ordinal())return;MachineTier t=MachineTier.byId(index);performance(0,t.rays);performance(1,t.speed);}
     private final Set<UUID> targets=new LinkedHashSet<>();
     private DuctNetwork.Route route;
     private long revision=-1,nextRoute,nextScan;
@@ -50,7 +66,7 @@ public final class VacuumEntity extends BlockEntity {
     public boolean connected(){return connected;}
     public int consumption(){return consumption;}
     private final class Power extends EnergyStorage {
-        Power(){super(10000,1000,1000);}
+        Power(int cap){super(cap,1000*(cap/10000),0);}
         @Override public int receiveEnergy(int amount,boolean simulate){
             int n=super.receiveEnergy(amount,simulate);if(n>0&&!simulate)setChanged();return n;
         }
@@ -62,18 +78,20 @@ public final class VacuumEntity extends BlockEntity {
         }
         void restore(int n){energy=Math.max(0,Math.min(capacity,n));}
     }
-    public VacuumEntity(BlockPos pos,BlockState state){super(IndustrialVacuum.VACUUM_BE.get(),pos,state);}
+    public VacuumEntity(BlockPos pos,BlockState state){super(IndustrialVacuum.VACUUM_BE.get(),pos,state);power=new Power(MachineTier.of(state).buffer);}
     public EnergyStorage energy(){return power;}
     public int targetCount(){return targets.size();}
     public boolean hasRoute(){return route!=null;}
     public long scannedRays(){return scannedRays;}
     public long rayHits(){return rayHits;}
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());if(extents!=null)tag.putIntArray("Extents",extents);tag.putBoolean("Enabled",enabled);}
+    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());if(extents!=null)tag.putIntArray("Extents",extents);tag.putBoolean("Enabled",enabled);tag.putInt("RayBudget",rayBudget);tag.putInt("SpeedLimit",speedLimit);}
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){super.loadAdditional(tag,registries);power.restore(tag.getInt("Energy"));
         int[] saved=tag.getIntArray("Extents");
         extents=saved.length==6?saved:null;
         if(extents!=null)for(int i=0;i<6;i++)extents[i]=Math.max(i==2?1:0,Math.min(32,extents[i]));
         enabled=!tag.contains("Enabled")||tag.getBoolean("Enabled");
+        rayBudget=tag.getInt("RayBudget");if(rayBudget!=0)rayBudget=Math.max(1,Math.min(tier().rays,rayBudget));
+        speedLimit=tag.getInt("SpeedLimit");if(speedLimit!=0)speedLimit=Math.max(5,Math.min(tier().speed,speedLimit));
     }
     public static void tick(Level level,BlockPos pos,BlockState state,VacuumEntity self){
         if(level instanceof ServerLevel server){
@@ -115,7 +133,7 @@ public final class VacuumEntity extends BlockEntity {
         connected=barn!=null;
         if(barn!=null)barn.reportConnection(worldPosition,now);
         AreaDebug.refresh(level,this,now);
-        if(!enabled||barn==null||barn.total()>=barn.capacity()||power.getEnergyStored()<Config.ENERGY_COST.get()){
+        if(!enabled||barn==null||barn.total()>=barn.capacity()||power.getEnergyStored()<energyCost()){
             clear(level);return;
         }
         // Mouth below the collision box. Items must reach it physically.
@@ -127,11 +145,14 @@ public final class VacuumEntity extends BlockEntity {
                 release(level,id);it.remove();
             }
         }
+        while(targets.size()>targetLimit()){
+            UUID id=targets.iterator().next();release(level,id);targets.remove(id);
+        }
         if(now>=nextScan){
             nextScan=now+Config.SCAN_INTERVAL.get();
             // Directions are generated independently of the items in the room.
             // A target can enter the suction set ONLY after a scanning ray hits its AABB.
-            for(int i=0;i<Config.RAYS_PER_SCAN.get() && targets.size()<Config.TARGETS.get();i++){
+            for(int i=0;i<rayBudget() && targets.size()<targetLimit();i++){
                 long sample=++scanCursor;
                 Vec3 end=VacuumScanner.endpoint(area,mouth,sample,worldPosition.asLong());
                 scannedRays++;
@@ -145,8 +166,8 @@ public final class VacuumEntity extends BlockEntity {
                 }
             }
         }
-        if(targets.isEmpty()||!power.consume(Config.ENERGY_COST.get()))return;
-        consumption=Config.ENERGY_COST.get();
+        if(targets.isEmpty()||!power.consume(energyCost()))return;
+        consumption=energyCost();
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();
             if(!(level.getEntity(id) instanceof ItemEntity item)||!item.isAlive()){it.remove();continue;}
@@ -163,9 +184,12 @@ public final class VacuumEntity extends BlockEntity {
                 release(level,id);it.remove();continue;
             }
             claim(item,now);
-            double speed=Math.min(0.65,Math.max(0.12,distance*0.22));
+            double cap=speedLimit()/100.0;
+            double ratio=cap/0.75;
+            double speed=Math.min(0.65*ratio,Math.max(0.12*ratio,distance*0.22*ratio));
             Vec3 v=item.getDeltaMovement().scale(0.25).add(delta.normalize().scale(speed));
-            if(v.length()>0.75)v=v.normalize().scale(0.75);
+            double limit=Math.min(cap,distance);
+            if(v.length()>limit)v=v.normalize().scale(limit);
             item.setDeltaMovement(v);item.hasImpulse=true;
             visuals.flow(item.getId());
         }

@@ -34,7 +34,8 @@ public final class BarnEntity extends BlockEntity {
         super(IndustrialVacuum.BARN_BE.get(),pos,state);
         java.util.Arrays.fill(keys,ItemStack.EMPTY);
     }
-    public int capacity(){return Config.BARN_CAPACITY.get();}
+    public MachineTier tier(){return MachineTier.of(getBlockState());}
+    public int capacity(){return tier()==MachineTier.BASIC?Config.BARN_CAPACITY.get():tier().storage;}
     public int total(){return total;}
     public long collected(){return collected;}
     public long exported(){return exported;}

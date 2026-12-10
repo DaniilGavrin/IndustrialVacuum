@@ -25,6 +25,7 @@ public final class BarnMenu extends MachineMenu {
 
     void accept(BarnSnapshot data){if(barn==null&&data.menuId()==containerId)snapshot=data;}
     public boolean ready(){return snapshot!=null;}
+    public MachineTier tier(){return ready()?MachineTier.byId(snapshot.tier()):MachineTier.BASIC;}
     public int total(){return ready()?snapshot.total():0;}
     public int capacity(){return ready()?snapshot.capacity():0;}
     public long collected(){return ready()?snapshot.collected():0;}
@@ -55,7 +56,7 @@ public final class BarnMenu extends MachineMenu {
             if(amount>0)items.add(new BarnSnapshot.Entry(barn.viewAt(i),amount));
         }
         // Preserve storage order so scrolling remains stable while amounts change.
-        BarnSnapshot data=new BarnSnapshot(containerId,barn.total(),barn.capacity(),in,out,
+        BarnSnapshot data=new BarnSnapshot(containerId,barn.tier().ordinal(),barn.total(),barn.capacity(),in,out,
             barn.connectedCount(),inputRate,outputRate,List.copyOf(items));
         if(!data.sameContent(lastSent)||lastSend==Long.MIN_VALUE||tick-lastSend>=40){
             PacketDistributor.sendToPlayer(viewer,data);

@@ -10,14 +10,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Read-only telemetry, not an inventory or a slot synchronization packet. */
-public record BarnSnapshot(int menuId,int total,int capacity,long collected,long exported,
+public record BarnSnapshot(int menuId,int tier,int total,int capacity,long collected,long exported,
                            int connected,long inputRate,long outputRate,List<Entry> entries)
     implements CustomPacketPayload {
     public record Entry(ItemStack item,int amount){}
     public static final Type<BarnSnapshot> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(IndustrialVacuum.MODID,"barn_snapshot"));
     public static final StreamCodec<RegistryFriendlyByteBuf,BarnSnapshot> CODEC=new StreamCodec<>(){
         @Override public BarnSnapshot decode(RegistryFriendlyByteBuf b){
-            int id=b.readVarInt(),total=b.readVarInt(),capacity=b.readVarInt();
+            int id=b.readVarInt(),tier=b.readVarInt(),total=b.readVarInt(),capacity=b.readVarInt();
             long collected=b.readVarLong(),exported=b.readVarLong();
             int connected=b.readVarInt();
             long input=b.readVarLong(),output=b.readVarLong();
@@ -25,10 +25,10 @@ public record BarnSnapshot(int menuId,int total,int capacity,long collected,long
             if(n<0||n>64)throw new IllegalArgumentException("Invalid barn snapshot size");
             List<Entry> entries=new ArrayList<>(n);
             for(int i=0;i<n;i++)entries.add(new Entry(ItemStack.STREAM_CODEC.decode(b),b.readVarInt()));
-            return new BarnSnapshot(id,total,capacity,collected,exported,connected,input,output,List.copyOf(entries));
+            return new BarnSnapshot(id,tier,total,capacity,collected,exported,connected,input,output,List.copyOf(entries));
         }
         @Override public void encode(RegistryFriendlyByteBuf b,BarnSnapshot p){
-            b.writeVarInt(p.menuId);b.writeVarInt(p.total);b.writeVarInt(p.capacity);
+            b.writeVarInt(p.menuId);b.writeVarInt(p.tier);b.writeVarInt(p.total);b.writeVarInt(p.capacity);
             b.writeVarLong(p.collected);b.writeVarLong(p.exported);b.writeVarInt(p.connected);
             b.writeVarLong(p.inputRate);b.writeVarLong(p.outputRate);
             b.writeVarInt(p.entries.size());
@@ -45,7 +45,7 @@ public record BarnSnapshot(int menuId,int total,int capacity,long collected,long
         });
     }
     boolean sameContent(BarnSnapshot other){
-        if(other==null||total!=other.total||capacity!=other.capacity||collected!=other.collected||
+        if(other==null||tier!=other.tier||total!=other.total||capacity!=other.capacity||collected!=other.collected||
             exported!=other.exported||connected!=other.connected||inputRate!=other.inputRate||
             outputRate!=other.outputRate||entries.size()!=other.entries.size())return false;
         for(int i=0;i<entries.size();i++){

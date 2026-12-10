@@ -50,5 +50,11 @@
   "gui.industrialvacuum.area_off": "Зона: выкл.",
   "message.industrialvacuum.area.on": "Каркас рабочей области включён.",
   "message.industrialvacuum.area.off": "Каркас рабочей области выключен.",
-  "message.industrialvacuum.area.look": "Посмотри на пылесос или укажи координаты ближайшего пылесоса."
+  "message.industrialvacuum.area.look": "Посмотри на пылесос или укажи координаты ближайшего пылесоса.",
+  "block.industrialvacuum.vacuum_advanced": "Промышленный пылесос Advanced",
+  "block.industrialvacuum.vacuum_elite": "Промышленный пылесос Elite",
+  "block.industrialvacuum.vacuum_ultimate": "Промышленный пылесос Ultimate",
+  "block.industrialvacuum.barn_advanced": "Промышленный амбар Advanced",
+  "block.industrialvacuum.barn_elite": "Промышленный амбар Elite",
+  "block.industrialvacuum.barn_ultimate": "Промышленный амбар Ultimate"
 }

@@ -14,10 +14,12 @@ import net.minecraft.world.phys.shapes.*;
 
 public final class MachineBlock extends BaseEntityBlock {
     private final boolean vacuum;
-    public MachineBlock(Properties properties, boolean vacuum) { super(properties); this.vacuum = vacuum; }
-    private static final MapCodec<MachineBlock> VACUUM_CODEC = simpleCodec(p -> new MachineBlock(p, true));
-    private static final MapCodec<MachineBlock> BARN_CODEC = simpleCodec(p -> new MachineBlock(p, false));
-    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return vacuum ? VACUUM_CODEC : BARN_CODEC; }
+    private final MachineTier tier;
+    public MachineBlock(Properties properties,boolean vacuum){this(properties,vacuum,MachineTier.BASIC);}
+    public MachineBlock(Properties properties,boolean vacuum,MachineTier tier){super(properties);this.vacuum=vacuum;this.tier=tier;}
+    public MachineTier tier(){return tier;}
+    public boolean isVacuum(){return vacuum;}
+    @Override protected MapCodec<? extends BaseEntityBlock> codec(){return simpleCodec(p->new MachineBlock(p,vacuum,tier));}
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return vacuum ? new VacuumEntity(pos, state) : new BarnEntity(pos, state);
@@ -45,11 +47,11 @@ public final class MachineBlock extends BaseEntityBlock {
             if (!player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
                 if(be instanceof VacuumEntity v){
                     v.initExtents();
-                    serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new VacuumMenu(id,inv,v),Component.translatable("block.industrialvacuum.vacuum")));
+                    serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new VacuumMenu(id,inv,v),state.getBlock().getName()));
                     return InteractionResult.CONSUME;
                 }
                 if(be instanceof BarnEntity barn){
-                    serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new BarnMenu(id,inv,barn),Component.translatable("block.industrialvacuum.barn")));
+                    serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new BarnMenu(id,inv,barn),state.getBlock().getName()));
                     return InteractionResult.CONSUME;
                 }
             }

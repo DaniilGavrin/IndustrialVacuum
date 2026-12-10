@@ -1,0 +1,6 @@
+{
+  "parent": "industrialvacuum:block/barn",
+  "textures": {
+    "cyan": "minecraft:block/green_concrete"
+  }
+}

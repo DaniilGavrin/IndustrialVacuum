@@ -32,7 +32,7 @@ public final class VacuumBeamRenderer {
             int count=0;
             outer:for(var entry:sorted){
                 var pos=entry.getKey();
-                if(!mc.level.hasChunkAt(pos)||!mc.level.getBlockState(pos).is(IndustrialVacuum.VACUUM.get()))continue;
+                if(!mc.level.hasChunkAt(pos)||!(mc.level.getBlockState(pos).getBlock() instanceof MachineBlock machine && machine.isVacuum()))continue;
                 Vec3 mouth=VisualFrame.mouth(pos).subtract(camera);
                 for(int id:entry.getValue().flows){
                     if(!(mc.level.getEntity(id) instanceof ItemEntity item)||!item.isAlive())continue;
@@ -48,7 +48,7 @@ public final class VacuumBeamRenderer {
         VertexConsumer out=buffers.getBuffer(type);int count=0;
         outer:for(var entry:sorted){
             var pos=entry.getKey();
-            if(!mc.level.hasChunkAt(pos)||!mc.level.getBlockState(pos).is(IndustrialVacuum.VACUUM.get()))continue;
+            if(!mc.level.hasChunkAt(pos)||!(mc.level.getBlockState(pos).getBlock() instanceof MachineBlock machine && machine.isVacuum()))continue;
             Vec3 mouth=VisualFrame.mouth(pos).subtract(camera);
             for(var ray:entry.getValue().rays){
                 Vec3 end=mouth.add(ray.x(),ray.y(),ray.z());

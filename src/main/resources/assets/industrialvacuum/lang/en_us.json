@@ -50,5 +50,11 @@
   "gui.industrialvacuum.area_off": "Area: OFF",
   "message.industrialvacuum.area.on": "Working area wireframe enabled.",
   "message.industrialvacuum.area.off": "Working area wireframe disabled.",
-  "message.industrialvacuum.area.look": "Look at a vacuum or specify the coordinates of a nearby vacuum."
+  "message.industrialvacuum.area.look": "Look at a vacuum or specify the coordinates of a nearby vacuum.",
+  "block.industrialvacuum.vacuum_advanced": "Industrial Vacuum Advanced",
+  "block.industrialvacuum.vacuum_elite": "Industrial Vacuum Elite",
+  "block.industrialvacuum.vacuum_ultimate": "Industrial Vacuum Ultimate",
+  "block.industrialvacuum.barn_advanced": "Industrial Barn Advanced",
+  "block.industrialvacuum.barn_elite": "Industrial Barn Elite",
+  "block.industrialvacuum.barn_ultimate": "Industrial Barn Ultimate"
 }

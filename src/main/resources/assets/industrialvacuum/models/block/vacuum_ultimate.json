@@ -1,0 +1,6 @@
+{
+  "parent": "industrialvacuum:block/vacuum",
+  "textures": {
+    "cyan": "minecraft:block/purple_concrete"
+  }
+}
