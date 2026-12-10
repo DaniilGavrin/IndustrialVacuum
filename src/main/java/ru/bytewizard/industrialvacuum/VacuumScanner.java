@@ -17,9 +17,6 @@ final class VacuumScanner {
     private static double halton(long index,int base){
         double result=0.0,weight=1.0/base;
         while(index>0){result+=(index%base)*weight;index/=base;weight/=base;}
-        // Render the actual tested segment, never an independently fabricated ray.
-        if(result!=null||sampleDebug) VacuumDebug.trace(level,origin,hitPoint,
-            result!=null?VacuumDebug.Kind.ITEM:block.getType()==HitResult.Type.MISS?VacuumDebug.Kind.EMPTY:VacuumDebug.Kind.BLOCK);
         return result;
     }
     private static double fract(double x){return x-Math.floor(x);}
@@ -73,6 +70,9 @@ final class VacuumScanner {
             double distance=origin.distanceToSqr(intersection.get());
             if(distance<nearest){nearest=distance;result=item;hitPoint=intersection.get();}
         }
+        // Render the actual tested segment, never an independently fabricated ray.
+        if(result!=null||sampleDebug) VacuumDebug.trace(level,origin,hitPoint,
+            result!=null?VacuumDebug.Kind.ITEM:block.getType()==HitResult.Type.MISS?VacuumDebug.Kind.EMPTY:VacuumDebug.Kind.BLOCK);
         return result;
     }
 }
