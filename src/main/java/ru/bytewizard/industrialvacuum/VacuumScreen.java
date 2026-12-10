@@ -138,7 +138,7 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
             last=n;hold=30;
             PacketDistributor.sendToServer(new PerformanceUpdate(menu.containerId,field,n));
         }
-        @Override protected void renderWidget(GuiGraphics g,int mx,int my,float partial){
+        @Override public void renderWidget(GuiGraphics g,int mx,int my,float partial){
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
             g.fill(x,y,x+w,y+h,BODY);g.fill(x+3,y+h-5,x+w-3,y+h-2,EDGE);
             int k=(int)Math.round((w-10)*value);
