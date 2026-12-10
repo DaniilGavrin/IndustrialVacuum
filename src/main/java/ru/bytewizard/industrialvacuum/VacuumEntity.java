@@ -20,7 +20,7 @@ public final class VacuumEntity extends BlockEntity {
     public MachineTier tier(){return MachineTier.of(getBlockState());}
     public int rayBudget(){return rayBudget==0?Math.min(tier().rays,Config.RAYS_PER_SCAN.get()*(1<<tier().ordinal())):rayBudget;}
     public int speedLimit(){return speedLimit==0?tier().speed:speedLimit;}
-    public int targetLimit(){return Math.min(tier().targets,Math.max(1,(rayBudget()*2+2)/3));}
+    public int targetLimit(){return Math.min(Math.min(tier().targets,Config.TARGETS.get()*(1<<tier().ordinal())),Math.max(1,(rayBudget()*2+2)/3));}
     public int energyCost(){
         double factor=Math.max(rayBudget()/48.0,speedLimit()/75.0);
         return Math.max(1,(int)Math.ceil(Config.ENERGY_COST.get()*factor));

@@ -56,5 +56,10 @@
   "block.industrialvacuum.vacuum_ultimate": "Industrial Vacuum Ultimate",
   "block.industrialvacuum.barn_advanced": "Industrial Barn Advanced",
   "block.industrialvacuum.barn_elite": "Industrial Barn Elite",
-  "block.industrialvacuum.barn_ultimate": "Industrial Barn Ultimate"
+  "block.industrialvacuum.barn_ultimate": "Industrial Barn Ultimate",
+  "gui.industrialvacuum.performance": "Performance",
+  "gui.industrialvacuum.ray_setting": "Rays per scan",
+  "gui.industrialvacuum.speed_setting": "Speed (blocks/tick)",
+  "gui.industrialvacuum.ray_rate": "%s rays / sec at 20 TPS",
+  "gui.industrialvacuum.target_limit": "Targets: %s / %s"
 }

@@ -56,5 +56,10 @@
   "block.industrialvacuum.vacuum_ultimate": "Промышленный пылесос Ultimate",
   "block.industrialvacuum.barn_advanced": "Промышленный амбар Advanced",
   "block.industrialvacuum.barn_elite": "Промышленный амбар Elite",
-  "block.industrialvacuum.barn_ultimate": "Промышленный амбар Ultimate"
+  "block.industrialvacuum.barn_ultimate": "Промышленный амбар Ultimate",
+  "gui.industrialvacuum.performance": "Производительность",
+  "gui.industrialvacuum.ray_setting": "Лучей за цикл",
+  "gui.industrialvacuum.speed_setting": "Скорость (бл./тик)",
+  "gui.industrialvacuum.ray_rate": "%s лучей / с при 20 TPS",
+  "gui.industrialvacuum.target_limit": "Целей: %s / %s"
 }
