@@ -1,66 +1,65 @@
 package ru.bytewizard.industrialvacuum;
 
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.*;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.neoforged.neoforge.network.PacketDistributor;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class BarnMenu extends MachineMenu {
-    public static final int PAGE_SIZE=32,PAGES=2;
-    private static final int AMOUNTS=14,SIZE=AMOUNTS+PAGE_SIZE;
     private final BarnEntity barn;
-    private final SimpleContainer preview=new SimpleContainer(PAGE_SIZE);
-    private final PageState page;
-    private static final class PageState {int index;}
+    private final ServerPlayer viewer;
+    private BarnSnapshot snapshot;
+    private BarnSnapshot lastSent;
+    private long nextUpdate=Long.MIN_VALUE,lastSend=Long.MIN_VALUE;
+    private long sampleTick=Long.MIN_VALUE,sampleIn,sampleOut,inputRate,outputRate;
+
     public BarnMenu(int id,Inventory inventory){this(id,inventory,null);}
-    public BarnMenu(int id,Inventory inventory,BarnEntity barn){this(id,barn,new PageState());}
-    private BarnMenu(int id,BarnEntity barn,PageState page){
-        super(ModMenus.BARN.get(),id,barn,barn==null?new SimpleContainerData(SIZE):serverData(barn,page));
-        this.barn=barn;this.page=page;
-        for(int i=0;i<PAGE_SIZE;i++){
-            int x=13+(i%8)*23,y=64+(i/8)*27;
-            addSlot(new Slot(preview,i,x,y){
-                @Override public boolean mayPlace(ItemStack stack){return false;}
-                @Override public boolean mayPickup(Player player){return false;}
-            });
+    public BarnMenu(int id,Inventory inventory,BarnEntity barn){
+        super(ModMenus.BARN.get(),id,barn,new SimpleContainerData(0));
+        this.barn=barn;
+        this.viewer=inventory.player instanceof ServerPlayer p?p:null;
+        // No physical or ghost slots are created.
+    }
+
+    void accept(BarnSnapshot data){if(barn==null&&data.menuId()==containerId)snapshot=data;}
+    public boolean ready(){return snapshot!=null;}
+    public int total(){return ready()?snapshot.total():0;}
+    public int capacity(){return ready()?snapshot.capacity():0;}
+    public long collected(){return ready()?snapshot.collected():0;}
+    public long exported(){return ready()?snapshot.exported():0;}
+    public int connected(){return ready()?snapshot.connected():0;}
+    public long inputRate(){return ready()?snapshot.inputRate():-1;}
+    public long outputRate(){return ready()?snapshot.outputRate():-1;}
+    public List<BarnSnapshot.Entry> entries(){return ready()?snapshot.entries():List.of();}
+
+    @Override public void broadcastChanges(){
+        super.broadcastChanges();
+        if(barn==null||viewer==null||viewer.containerMenu!=this||!stillValid(viewer)||barn.getLevel()==null)return;
+        long tick=barn.getLevel().getGameTime();
+        if(tick<nextUpdate)return;
+        nextUpdate=tick+5;
+        long in=barn.collected(),out=barn.exported();
+        if(sampleTick==Long.MIN_VALUE){
+            sampleTick=tick;sampleIn=in;sampleOut=out;inputRate=-1;outputRate=-1;
+        }else if(tick-sampleTick>=20){
+            long elapsed=tick-sampleTick;
+            inputRate=Math.round(Math.max(0,in-sampleIn)*20.0/elapsed);
+            outputRate=Math.round(Math.max(0,out-sampleOut)*20.0/elapsed);
+            sampleTick=tick;sampleIn=in;sampleOut=out;
         }
-        refresh();
-    }
-    private static ContainerData serverData(BarnEntity b,PageState page){
-        return new ContainerData(){
-            public int getCount(){return SIZE;}
-            public void set(int i,int value){}
-            public int get(int i){
-                if(i>=AMOUNTS&&i<SIZE)return b.amountAt(page.index*PAGE_SIZE+i-AMOUNTS);
-                if(i>=4&&i<8)return word(b.collected(),i-4);
-                if(i>=8&&i<12)return word(b.exported(),i-8);
-                return switch(i){
-                    case 0->word(b.total(),0);case 1->word(b.total(),1);
-                    case 2->word(b.capacity(),0);case 3->word(b.capacity(),1);
-                    case 12->b.connectedCount();case 13->page.index;
-                    default->0;
-                };
-            }
-        };
-    }
-    private void refresh(){
-        if(barn==null)return;
-        for(int i=0;i<PAGE_SIZE;i++){
-            ItemStack stack=barn.viewAt(page.index*PAGE_SIZE+i);
-            if(!ItemStack.matches(preview.getItem(i),stack))preview.setItem(i,stack);
+        List<BarnSnapshot.Entry> items=new ArrayList<>();
+        for(int i=0;i<barn.kinds();i++){
+            int amount=barn.amountAt(i);
+            if(amount>0)items.add(new BarnSnapshot.Entry(barn.viewAt(i),amount));
         }
-    }
-    @Override public void broadcastChanges(){refresh();super.broadcastChanges();}
-    public int total(){return (int)readWords(0,2);}
-    public int capacity(){return (int)readWords(2,2);}
-    public long collected(){return readWords(4,4);}
-    public long exported(){return readWords(8,4);}
-    public int connected(){return data.get(12);}
-    public int page(){return data.get(13);}
-    public int amount(int slot){return data.get(AMOUNTS+slot)&65535;}
-    @Override public boolean clickMenuButton(Player player,int id){
-        if(barn==null||!stillValid(player)||id<0||id>=PAGES)return false;
-        page.index=id;broadcastChanges();return true;
+        // Preserve storage order so scrolling remains stable while amounts change.
+        BarnSnapshot data=new BarnSnapshot(containerId,barn.total(),barn.capacity(),in,out,
+            barn.connectedCount(),inputRate,outputRate,List.copyOf(items));
+        if(!data.sameContent(lastSent)||lastSend==Long.MIN_VALUE||tick-lastSend>=40){
+            PacketDistributor.sendToPlayer(viewer,data);
+            lastSent=data;lastSend=tick;
+        }
     }
 }

@@ -27,5 +27,13 @@
   "gui.industrialvacuum.exported": "Exported",
   "gui.industrialvacuum.vacuums": "Vacuums",
   "gui.industrialvacuum.page": "%s / %s",
-  "gui.industrialvacuum.pipe_output": "Pipe output"
+  "gui.industrialvacuum.pipe_output": "Pipe output",
+  "gui.industrialvacuum.barn_connections": "Vacuums: %s",
+  "gui.industrialvacuum.barn_in_rate": "In / sec",
+  "gui.industrialvacuum.barn_out_rate": "Out / sec",
+  "gui.industrialvacuum.barn_resource": "Resource",
+  "gui.industrialvacuum.barn_amount": "Amount",
+  "gui.industrialvacuum.barn_empty": "Storage is empty",
+  "gui.industrialvacuum.barn_loading": "Loading data…",
+  "gui.industrialvacuum.barn_types": "Types: %s"
 }

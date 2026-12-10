@@ -27,5 +27,13 @@
   "gui.industrialvacuum.exported": "Выгружено",
   "gui.industrialvacuum.vacuums": "Пылесосов",
   "gui.industrialvacuum.page": "%s / %s",
-  "gui.industrialvacuum.pipe_output": "Вывод трубами"
+  "gui.industrialvacuum.pipe_output": "Вывод трубами",
+  "gui.industrialvacuum.barn_connections": "Пылесосов: %s",
+  "gui.industrialvacuum.barn_in_rate": "Приход / с",
+  "gui.industrialvacuum.barn_out_rate": "Расход / с",
+  "gui.industrialvacuum.barn_resource": "Ресурс",
+  "gui.industrialvacuum.barn_amount": "Количество",
+  "gui.industrialvacuum.barn_empty": "Хранилище пусто",
+  "gui.industrialvacuum.barn_loading": "Загрузка данных…",
+  "gui.industrialvacuum.barn_types": "Видов: %s"
 }
