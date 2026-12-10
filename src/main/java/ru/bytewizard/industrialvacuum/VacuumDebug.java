@@ -19,11 +19,11 @@ import java.util.WeakHashMap;
  */
 final class VacuumDebug {
     enum Kind { EMPTY, BLOCK, ITEM }
-    private static final DustParticleOptions EMPTY = new DustParticleOptions(new Vector3f(0.20f,0.65f,1.0f),0.65f);
-    private static final DustParticleOptions BLOCK = new DustParticleOptions(new Vector3f(1.0f,0.18f,0.12f),0.75f);
-    private static final DustParticleOptions ITEM = new DustParticleOptions(new Vector3f(0.25f,1.0f,0.25f),0.85f);
+    private static final DustParticleOptions EMPTY = new DustParticleOptions(new Vector3f(0.20f,0.65f,1.0f),1.35f);
+    private static final DustParticleOptions BLOCK = new DustParticleOptions(new Vector3f(1.0f,0.18f,0.12f),1.35f);
+    private static final DustParticleOptions ITEM = new DustParticleOptions(new Vector3f(0.25f,1.0f,0.25f),1.50f);
     private static final double RANGE_SQR=64.0*64.0;
-    private static final int PACKETS_PER_TICK=96;
+    private static final int PACKETS_PER_TICK=192;
 
     // All operations occur on the server thread. Keys are not persisted across reconnects.
     private static final Map<ServerPlayer,Subscription> viewers=new WeakHashMap<>();
@@ -64,7 +64,7 @@ final class VacuumDebug {
     static void trace(ServerLevel level,Vec3 origin,Vec3 end,Kind kind){
         if(viewers.isEmpty())return;
         DustParticleOptions color=switch(kind){case EMPTY->EMPTY;case BLOCK->BLOCK;case ITEM->ITEM;};
-        int requested=Math.max(2,Math.min(40,(int)Math.ceil(origin.distanceTo(end)/0.8)+1));
+        int requested=Math.max(2,Math.min(48,(int)Math.ceil(origin.distanceTo(end)/0.35)+1));
         for(var entry:viewers.entrySet()){
             ServerPlayer player=entry.getKey();
             if(player==null||player.isRemoved()||player.serverLevel()!=level||
