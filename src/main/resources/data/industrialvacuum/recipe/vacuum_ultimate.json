@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ODO",
+    "GVG",
+    "ODO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "V": {
+      "item": "industrialvacuum:vacuum_elite"
+    }
+  },
+  "result": {
+    "id": "industrialvacuum:vacuum_ultimate",
+    "count": 1
+  }
+}

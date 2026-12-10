@@ -31,3 +31,6 @@ Vacuum dashboard now scales content with viewport size, groups directional contr
 
 ## Dense dashboard
 Vacuum retains its full-size viewport but no longer enlarges controls beyond normal GUI scale. Wider views keep directional controls compact and put the area diagram alongside them. Taller views show live ray, hit and collection histories (60 samples, one per 20 client ticks while the screen is open). Collection counts are per-vacuum, increment only on actual insertion and persist in NBT from this version onwards. Rates are per 20 game ticks. Machine status differentiates disabled, disconnected, full barn, insufficient energy, scanning and active suction. No change to scan limits or physics.
+
+## Crafting recipes
+All nine blocks now have shaped crafting recipes (one output each) and recipe-book unlock advancements. The duct uses eight iron ingots around black dye. Basic machines use ordinary vanilla components; each higher tier uses the previous machine in the center. Recipes use vanilla ingredients only apart from the preceding Industrial Vacuum block. Crafting upgrades create a fresh machine item; stored contents, energy and settings are not transferred by crafting.

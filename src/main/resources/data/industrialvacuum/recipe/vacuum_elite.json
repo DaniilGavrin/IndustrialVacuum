@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GDG",
+    "LVL",
+    "GDG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "L": {
+      "item": "minecraft:lapis_lazuli"
+    },
+    "V": {
+      "item": "industrialvacuum:vacuum_advanced"
+    }
+  },
+  "result": {
+    "id": "industrialvacuum:vacuum_elite",
+    "count": 1
+  }
+}
