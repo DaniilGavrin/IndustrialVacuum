@@ -1,36 +1,73 @@
-# Industrial Vacuum — core prototype
-Minecraft 1.21.1 / NeoForge / Java 21.
+# Industrial Vacuum
 
-Place ceiling vacuum with the intake facing down. Connect a duct directly to its top port, and route the duct network to the top of a barn. Supply FE from any non-bottom side. Extract from barn with a Mekanism logistical transporter set to Pull (any side except top). Empty-hand right click opens a machine terminal; sneak-right click displays status. Settings in the world serverconfig file. Creative tab only for this prototype; recipes, tiers and final beam rendering are deferred.
+Industrial item collection for Minecraft: real independent raycasting, physical suction, duct networks and virtual resource storage.
 
-Default: 100 FE/active tick, 10,000 FE buffer, radius 18, depth 9, 32 simultaneous targets, 48 independent scan rays per tick, 1,000 items per barn, 64 distinct item identities. The current configurable maximum is 10,000 items; larger future tier capacities need safe bulk-drop behavior. One vacuum chooses the nearest connected loaded barn by duct hop count. Routes are cached and invalidated by topology changes; no forced chunk loading. Invisible rays sample the bottom and sides of the working volume independently of entity locations. Each ray clips against blocks, then tests item hitboxes only along its unobstructed segment; the nearest hit can start directed suction. A broadphase query is an acceleration structure for each ray, not a bulk target-selection mechanism. Detection is progressive, not instantaneous; small distant items may require multiple passes. Item pickup occurs only at the mouth, with insertion and remainder handling on the server thread. An animated custom GLSL airflow shader renders a tapered ribbon toward the intake. It uses client-side interpolated item positions and no particles. Status shows session ray and hit counters. Energy is charged only while active suction runs, as in the initial prototype. If updating an existing world, set scanIntervalTicks=1 in its server config to use the new default. The item handler exposes normal-sized stacks with simulation-safe extraction. Breaking a barn drops its contents (large future capacities will need a safer migration policy).
+**Target:** Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21. Initial beta candidate, version 0.1.0.
 
-First manual tests: power and route, wall obstruction, collision, several vacuums competing, full barn, disconnected duct, world reload, Mekanism extraction, no client-only classes on dedicated server. This is an uncompiled development prototype.
+## Getting started
 
-## Raycast diagnostics
+1. Place a vacuum with its intake facing down.
+2. Connect its top to a barn's top through vacuum ducts.
+3. Supply Forge Energy to the vacuum from a non-bottom side.
+4. Configure the area and performance with an empty-hand right click.
+5. Extract items from any non-top side of the barn with compatible item transport. Mekanism logistical transporters can use Pull mode.
 
-With operator permissions (level 2), use `/industrialvacuum debug rays on`, `/industrialvacuum debug rays off`, or `/industrialvacuum debug rays status` in-game. Blue: unobstructed ray; red: actual block collision; green: actual item hit. Only the requesting player sees this debug view, within 64 blocks of a working vacuum. The first four real rays of every scan batch are eligible for display regardless of whether an item exists; additional item hits are also eligible. Sampling is independent of the world tick phase, including in worlds with an older scan interval. A custom vertex renderer draws continuous colored lines and exact endpoint crosses. Each machine batches up to 16 diagnostic rays per frame; no particle packets are sent. For a continuous view, use scanIntervalTicks=1 in the world server config. Debug visualization is sampled, not a rendering of all 48 rays, and requires a powered vacuum connected to a non-full barn. Turning the view off immediately clears diagnostic lines for that player. Suction and storage are unchanged. Debug state is not persisted. 
+Mekanism is optional. The mod uses standard NeoForge energy and item capabilities. Install the same build on both the client and the server.
 
-## Machine terminals
-Empty-hand right click opens the vacuum or barn terminal. Sneak-right click retains chat diagnostics. Vacuum extents are individual, saved in block NBT, and initially inherit the world configuration; each side is 0–32 blocks (down at least 1). The intake still faces down; upper rays cannot pass through its own body or walls. On/off persists; energy and counters are live. Operator-only debug toggle uses the existing per-player ray mode. Barn terminal is a read-only telemetry dashboard with no inventory slots: it shows only nonempty resource types in a scrollable list with icons, localized names and exact quantities, fill level, lifetime statistics, a 20-tick throughput sample (items per second at 20 TPS), and an approximate live count of loaded vacuums reporting a valid route in the last two ticks. Export is still via external item handlers. Vacuum uses standard menu data and validated button packets; barn uses a clientbound snapshot every five ticks when changed, with a periodic refresh. Both client and server must use the same mod build. Existing stored items and energy are preserved.
+## Equipment
 
-## Working area visualization
-Vacuum settings show the six world directions (west/east, down/up, north/south) with signed axes. The Area button selects that vacuum for a client-only wireframe, independently of the ray-debug mode. It displays the exact configured scan AABB, including an outer grid at every block boundary, not a guarantee of unobstructed line of sight. The overlay contains no physical blocks, entities, particles, filled faces or extra collision geometry. Normal depth testing remains enabled. It works even when the vacuum is disabled, unpowered or disconnected. Only one selected vacuum per player; selection is replaced when another vacuum is selected. Bounds are sent immediately after adjustments and refreshed every 10 ticks; unloaded or removed machines stop refreshing and the view expires after 40 client ticks. Operator commands: `/industrialvacuum debug area on` while looking at the vacuum, `/industrialvacuum debug area on <x> <y> <z>`, `/industrialvacuum debug area off`, and `/industrialvacuum debug area status`. Client and server must use the same build.
+| Tier | Max rays/tick | Max speed (blocks/tick) | Max targets* | Energy buffer (FE) | Barn capacity* |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Basic | 48 | 0.75 | 32 | 10,000 | 1,000 |
+| Advanced | 96 | 1.00 | 64 | 20,000 | 10,000 |
+| Elite | 192 | 1.50 | 128 | 40,000 | 100,000 |
+| Ultimate | 384 | 2.00 | 256 | 80,000 | 1,000,000 |
 
-## Custom visual pipeline
+*Default configuration. Actual target limits also depend on ray budget and server configuration. Barns support up to 64 distinct item identities including item components.
 
-No vanilla particles are used for scanning or suction. `VisualFrame` sends real clipped ray endpoints (relative floats) to debug subscribers and active item entity IDs to nearby players, in batches per machine. Flow IDs are refreshed at 10 Hz, with an explicit stop frame and an eight-tick expiration fallback. Debug frames expire after five client ticks. Each client draws at most 512 diagnostic segments and 256 active flows, nearest machines first. The GPU shader uses a soft tapered ribbon, moving bands and normal depth testing without writing depth; no effects are physical entities. Core suction, storage, energy, raycast directions and UI are unchanged. Test shader loading, graphics modes (including Fabulous), multiplayer and resource reload before release.
+Each vacuum has independent speed and ray-budget controls. Higher-tier machines can run lower-tier presets. Each side of the working area is independently adjustable from 0 to 32 blocks (at least one block below). The intake still faces down. Walls and unloaded chunks constrain actual scanning. No forced chunk loading.
 
-## Machine tiers and performance
-Existing vacuum/barn IDs are Basic; advanced, elite and ultimate are separate registered blocks with the same mechanics and common block entity types. Barn capacities default to 1k/10k/100k/1M, with the old Basic world capacity override preserved. Storage still supports 64 distinct component-aware resource identities; capacity is a total item count. Vacuum limits: 48/96/192/384 rays per scan, 0.75/1.00/1.50/2.00 blocks per tick, target caps 32/64/128/256 and energy buffers 10k/20k/40k/80k FE. Actual scan rate also depends on the world scan interval. Two independent sliders and allowed tier presets are server validated and saved in NBT. Active energy cost is ceil(base FE * max(rays/48,speed/0.75)); idle scanning retains the previous behavior (requires energy available but does not consume FE). Target limit scales with ray budget and world target configuration. Velocity is limited to remaining distance to prevent overshooting at high speeds. Both screens use available scaled GUI dimensions with a small frame margin; barn remains read-only. Colored model accents reuse existing geometry and vanilla colored textures for the new tiers. Recipes and load testing remain pending.
+Energy is required for scanning, and charged during active suction. Under the default configuration, active cost is ceil(100 × max(rays/48, speed/0.75)) FE/t. Rates displayed per second are normalized to 20 game ticks. Actual wall-clock rates depend on TPS.
 
-## Per-tick scanning correction
-Ray slider and presets now set a budget per game tick, independent of the legacy scanIntervalTicks setting (kept in config only for compatibility). Actual executed raycasts exclude unloaded-chunk rejections. Measured rays and hits per 20 game ticks are sampled server-side, including zero-work ticks. Rates are per game-second at 20 TPS, not a wall-clock benchmark. Debug mode transmits every executed ray (maximum 384 per vacuum per tick); client draws up to 16,384 rays across nearby machines, nearest first. This costs more network and GPU time only with diagnostics enabled. Normal suction and physics are unchanged.
+## Terminals and visuals
 
-Vacuum dashboard now scales content with viewport size, groups directional controls tightly, shows a proportional X/Z top-view and vertical cross section on larger screens, and displays measured ray/hit telemetry rather than a theoretical count only. Full-size outer panel retained.
+- Vacuum: working area diagram, performance controls, live status and ray/hit/collection history while open.
+- Barn: capacity, throughput, lifetime counters and scrollable read-only resource list; no inventory slots.
+- Suction uses a custom animated GLSL ribbon. Debug rays and area wireframes use geometry, not particles or physical blocks.
+- Sneak-right click for chat diagnostics.
 
-## Dense dashboard
-Vacuum retains its full-size viewport but no longer enlarges controls beyond normal GUI scale. Wider views keep directional controls compact and put the area diagram alongside them. Taller views show live ray, hit and collection histories (60 samples, one per 20 client ticks while the screen is open). Collection counts are per-vacuum, increment only on actual insertion and persist in NBT from this version onwards. Rates are per 20 game ticks. Machine status differentiates disabled, disconnected, full barn, insufficient energy, scanning and active suction. No change to scan limits or physics.
+Operator commands:
 
-## Crafting recipes
-All nine blocks now have shaped crafting recipes (one output each) and recipe-book unlock advancements. The duct uses eight iron ingots around black dye. Basic machines use ordinary vanilla components; each higher tier uses the previous machine in the center. Recipes use vanilla ingredients only apart from the preceding Industrial Vacuum block. Crafting upgrades create a fresh machine item; stored contents, energy and settings are not transferred by crafting.
+```
+/industrialvacuum debug rays on
+/industrialvacuum debug rays off
+/industrialvacuum debug rays status
+/industrialvacuum debug area on
+/industrialvacuum debug area on <x> <y> <z>
+/industrialvacuum debug area off
+/industrialvacuum debug area status
+```
+
+Debug colors: blue = unobstructed ray, red = block collision, green = item hit. Ray diagnostics are player-local; enabling them can increase network/GPU load. The area overlay shows the configured volume, not guaranteed unobstructed coverage.
+
+## Crafting and storage
+
+All nine blocks have shaped crafting recipes. Ducts use eight iron ingots around black dye; higher tiers use the previous machine in the center. Recipes can be overridden by datapacks. Crafting upgrades do not transfer contents, energy or configuration.
+
+**Empty large barns before breaking them.** Breaking a barn drops its contents as items, which may cause severe lag at higher capacities.
+
+## Build
+
+Java 21:
+
+```sh
+./gradlew build
+```
+
+Windows: `gradlew.bat build`. The distributable JAR is in `build/libs/`.
+
+## Release status
+
+Initial beta candidate. Dedicated-server, shader-pack and large-scale performance testing are not yet certified. Back up worlds before testing. Report issues at [GitHub Issues](https://github.com/DaniilGavrin/IndustrialVacuum/issues).
+
+See [CHANGELOG.md](CHANGELOG.md) for changes. Licensed under [MIT](LICENSE).
