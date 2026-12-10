@@ -99,8 +99,13 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
         int col=(imageWidth-32)/4;
         stat(g,16,statsY+5,col-5,"scanned",fmt(menu.rays()),TEXT);
         stat(g,16+col,statsY+5,col-5,"hits",fmt(menu.hits()),CYAN);
-        stat(g,16+2*col,statsY+5,col-5,"energy",menu.consumption()+" / "+menu.energyCost()+" FE/t",CYAN);
-        stat(g,16+3*col,statsY+5,col-5,"barn_link",tr(menu.connected()?"connected":"disconnected").getString(),menu.connected()?CYAN:RED);
+        int ex=16+2*col,bx=16+3*col;
+        number(g,tr("energy").getString(),ex,statsY+3,col-5,MUTED);
+        number(g,fmt(menu.energy())+" / "+fmt(menu.energyMax()),ex,statsY+12,col-5,TEXT);
+        number(g,menu.consumption()+" / "+menu.energyCost()+" FE/t",ex,statsY+21,col-5,CYAN);
+        number(g,tr("barn_link").getString(),bx,statsY+3,col-5,MUTED);
+        number(g,tr(menu.connected()?"connected":"disconnected").getString(),bx,statsY+12,col-5,menu.connected()?CYAN:RED);
+        number(g,tr("target_limit",menu.targets(),menu.targetLimit()).getString(),bx,statsY+21,col-5,TEXT);
     }
     private void stat(GuiGraphics g,int x,int y,int w,String key,String value,int color){
         number(g,tr(key).getString(),x,y,w,MUTED);
