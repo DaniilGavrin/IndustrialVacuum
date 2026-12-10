@@ -48,7 +48,7 @@ final class VacuumScanner {
         };
     }
 
-    static ItemEntity cast(ServerLevel level,Vec3 origin,Vec3 end,boolean sampleDebug){
+    static ItemEntity cast(ServerLevel level,Vec3 origin,Vec3 end,boolean sampleDebug,VacuumVisuals visuals){
         // Conservative loaded-chunk guard: scanning must never load a chunk.
         int x0=((int)Math.floor(Math.min(origin.x,end.x)))>>4;
         int x1=((int)Math.floor(Math.max(origin.x,end.x)))>>4;
@@ -74,7 +74,7 @@ final class VacuumScanner {
             if(distance<nearest){nearest=distance;result=item;hitPoint=intersection.get();}
         }
         // Render the actual tested segment, never an independently fabricated ray.
-        if(result!=null||sampleDebug) VacuumDebug.trace(level,origin,hitPoint,
+        if(result!=null||sampleDebug) visuals.ray(origin,hitPoint,
             result!=null?VacuumDebug.Kind.ITEM:block.getType()==HitResult.Type.MISS?VacuumDebug.Kind.EMPTY:VacuumDebug.Kind.BLOCK);
         return result;
     }

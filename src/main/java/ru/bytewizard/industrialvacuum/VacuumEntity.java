@@ -1,7 +1,6 @@
 package ru.bytewizard.industrialvacuum;
 
 import net.minecraft.core.*;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +21,7 @@ public final class VacuumEntity extends BlockEntity {
     private long revision=-1,nextRoute,nextScan;
     private long scanCursor;
     private long scannedRays, rayHits;
+    private final VacuumVisuals visuals=new VacuumVisuals();
     // -X,+X,-Y,+Y,-Z,+Z. Null until initialized from server defaults.
     private int[] extents;
     private boolean enabled=true;
@@ -76,7 +76,11 @@ public final class VacuumEntity extends BlockEntity {
         enabled=!tag.contains("Enabled")||tag.getBoolean("Enabled");
     }
     public static void tick(Level level,BlockPos pos,BlockState state,VacuumEntity self){
-        if(level instanceof ServerLevel server)self.work(server);
+        if(level instanceof ServerLevel server){
+            self.visuals.begin(server,pos);
+            self.work(server);
+            self.visuals.publish(server,pos);
+        }
     }
     private void release(ServerLevel level,UUID id){
         if(level.getEntity(id) instanceof ItemEntity item){
@@ -131,7 +135,7 @@ public final class VacuumEntity extends BlockEntity {
                 long sample=++scanCursor;
                 Vec3 end=VacuumScanner.endpoint(area,mouth,sample,worldPosition.asLong());
                 scannedRays++;
-                ItemEntity hit=VacuumScanner.cast(level,mouth,end,i<4);
+                ItemEntity hit=VacuumScanner.cast(level,mouth,end,i<4,visuals);
                 if(hit!=null){
                     rayHits++;
                     if(!targets.contains(hit.getUUID())&&canClaim(hit,now)&&barn.room(hit.getItem())>0){
@@ -163,17 +167,7 @@ public final class VacuumEntity extends BlockEntity {
             Vec3 v=item.getDeltaMovement().scale(0.25).add(delta.normalize().scale(speed));
             if(v.length()>0.75)v=v.normalize().scale(0.75);
             item.setDeltaMovement(v);item.hasImpulse=true;
-            if(now%4==0){
-                // Temporary directed airflow: particles originate along the current
-                // capture line and move toward the mouth, not outward.
-                Vec3 direction=delta.normalize();
-                for(int j=0;j<3;j++){
-                    double t=(j+level.random.nextDouble())/3.0;
-                    Vec3 p=center(item).lerp(mouth,t);
-                    level.sendParticles(ParticleTypes.CLOUD,p.x,p.y,p.z,0,
-                        direction.x,direction.y,direction.z,0.22);
-                }
-            }
+            visuals.flow(item.getId());
         }
     }
 }
