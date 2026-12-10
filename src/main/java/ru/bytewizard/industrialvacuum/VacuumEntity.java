@@ -40,6 +40,11 @@ public final class VacuumEntity extends BlockEntity {
         int n=Math.max(i==2?1:0,Math.min(32,extents[i]+delta));
         if(n!=extents[i]){extents[i]=n;nextScan=0;setChanged();}
     }
+    public AABB workingArea(){
+        initExtents();
+        return new AABB(worldPosition.getX()-extents[0],worldPosition.getY()-extents[2],worldPosition.getZ()-extents[4],
+            worldPosition.getX()+extents[1]+1,worldPosition.getY()+(extents[3]==0?0:extents[3]+1),worldPosition.getZ()+extents[5]+1);
+    }
     public boolean enabled(){return enabled;}
     public void toggle(){enabled=!enabled;setChanged();}
     public boolean connected(){return connected;}
@@ -105,13 +110,13 @@ public final class VacuumEntity extends BlockEntity {
         BarnEntity barn=route==null?null:route.resolve(level);
         connected=barn!=null;
         if(barn!=null)barn.reportConnection(worldPosition,now);
+        AreaDebug.refresh(level,this,now);
         if(!enabled||barn==null||barn.total()>=barn.capacity()||power.getEnergyStored()<Config.ENERGY_COST.get()){
             clear(level);return;
         }
         // Mouth below the collision box. Items must reach it physically.
         Vec3 mouth=new Vec3(worldPosition.getX()+0.5,worldPosition.getY()-0.15,worldPosition.getZ()+0.5);
-        AABB area=new AABB(worldPosition.getX()-extents[0],worldPosition.getY()-extents[2],worldPosition.getZ()-extents[4],
-            worldPosition.getX()+extents[1]+1,worldPosition.getY()+(extents[3]==0?0:extents[3]+1),worldPosition.getZ()+extents[5]+1);
+        AABB area=workingArea();
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();Entity e=level.getEntity(id);
             if(!(e instanceof ItemEntity item)||!item.isAlive()||!area.intersects(item.getBoundingBox())||barn.room(item.getItem())==0||!canClaim(item,now)||!clearRay(level,mouth,item)){

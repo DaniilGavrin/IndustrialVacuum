@@ -45,7 +45,8 @@ final class VacuumDebug {
                 .then(Commands.literal("rays")
                     .then(Commands.literal("on").executes(c->set(c.getSource(),true)))
                     .then(Commands.literal("off").executes(c->set(c.getSource(),false)))
-                    .then(Commands.literal("status").executes(c->status(c.getSource()))))));
+                    .then(Commands.literal("status").executes(c->status(c.getSource()))))
+                .then(AreaDebug.command())));
     }
     static boolean enabledFor(ServerPlayer player){return viewers.containsKey(player);}
     static void toggleFor(ServerPlayer player){

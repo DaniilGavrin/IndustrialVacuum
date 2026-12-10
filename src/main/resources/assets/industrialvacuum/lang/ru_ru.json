@@ -35,5 +35,20 @@
   "gui.industrialvacuum.barn_amount": "Количество",
   "gui.industrialvacuum.barn_empty": "Хранилище пусто",
   "gui.industrialvacuum.barn_loading": "Загрузка данных…",
-  "gui.industrialvacuum.barn_types": "Видов: %s"
+  "gui.industrialvacuum.barn_types": "Видов: %s",
+  "gui.industrialvacuum.dir_west": "Запад (-X)",
+  "gui.industrialvacuum.dir_east": "Восток (+X)",
+  "gui.industrialvacuum.dir_down": "Вниз (-Y)",
+  "gui.industrialvacuum.dir_up": "Вверх (+Y)",
+  "gui.industrialvacuum.dir_north": "Север (-Z)",
+  "gui.industrialvacuum.dir_south": "Юг (+Z)",
+  "gui.industrialvacuum.turn_on_short": "Включить",
+  "gui.industrialvacuum.turn_off_short": "Выключить",
+  "gui.industrialvacuum.rays_on": "Лучи: вкл.",
+  "gui.industrialvacuum.rays_off": "Лучи: выкл.",
+  "gui.industrialvacuum.area_on": "Зона: вкл.",
+  "gui.industrialvacuum.area_off": "Зона: выкл.",
+  "message.industrialvacuum.area.on": "Каркас рабочей области включён.",
+  "message.industrialvacuum.area.off": "Каркас рабочей области выключен.",
+  "message.industrialvacuum.area.look": "Посмотри на пылесос или укажи координаты ближайшего пылесоса."
 }

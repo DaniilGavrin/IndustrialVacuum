@@ -35,5 +35,20 @@
   "gui.industrialvacuum.barn_amount": "Amount",
   "gui.industrialvacuum.barn_empty": "Storage is empty",
   "gui.industrialvacuum.barn_loading": "Loading data…",
-  "gui.industrialvacuum.barn_types": "Types: %s"
+  "gui.industrialvacuum.barn_types": "Types: %s",
+  "gui.industrialvacuum.dir_west": "West (-X)",
+  "gui.industrialvacuum.dir_east": "East (+X)",
+  "gui.industrialvacuum.dir_down": "Down (-Y)",
+  "gui.industrialvacuum.dir_up": "Up (+Y)",
+  "gui.industrialvacuum.dir_north": "North (-Z)",
+  "gui.industrialvacuum.dir_south": "South (+Z)",
+  "gui.industrialvacuum.turn_on_short": "Enable",
+  "gui.industrialvacuum.turn_off_short": "Disable",
+  "gui.industrialvacuum.rays_on": "Rays: ON",
+  "gui.industrialvacuum.rays_off": "Rays: OFF",
+  "gui.industrialvacuum.area_on": "Area: ON",
+  "gui.industrialvacuum.area_off": "Area: OFF",
+  "message.industrialvacuum.area.on": "Working area wireframe enabled.",
+  "message.industrialvacuum.area.off": "Working area wireframe disabled.",
+  "message.industrialvacuum.area.look": "Look at a vacuum or specify the coordinates of a nearby vacuum."
 }
