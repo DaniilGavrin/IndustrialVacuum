@@ -3,6 +3,7 @@ package ru.bytewizard.industrialvacuum;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -13,28 +14,44 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
     private final Button[] adjust=new Button[12],presets=new Button[4];
     private Button toggle,debug,area;
     private PerformanceSlider rays,speed;
-    private int leftW,rightX,rightW,footer,step,statsY;
+    private float scale=1;
+    private int w,h,leftW,rightX,rightW,footer,mainY,mainH,cell;
     public VacuumScreen(VacuumMenu menu,Inventory inventory,Component title){super(menu,inventory,title);}
+    private int px(float n){return Math.round(n*scale);}
+    private Button action(int x,int y,int width,int height,Component text,int id){
+        return control(px(x),px(y),px(width),px(height),text,id);
+    }
+    private void fill(GuiGraphics g,int x,int y,int width,int height,int color){
+        rect(g,px(x),px(y),px(x+width)-px(x),px(y+height)-px(y),color);
+    }
+    private void tile(GuiGraphics g,int x,int y,int width,int height){
+        fill(g,x,y,width,height,EDGE);fill(g,x+1,y+1,width-2,height-2,PANEL);
+    }
+    private void progress(GuiGraphics g,int x,int y,int width,int height,long n,long max,int color){
+        fill(g,x,y,width,height,BODY);
+        if(max>0&&n>0)fill(g,x,y,(int)Math.round(width*Math.min(1,n/(double)max)),height,color);
+    }
     @Override protected void init(){
         super.init();
-        leftW=(imageWidth-28)/2;rightX=18+leftW;rightW=imageWidth-rightX-10;
-        footer=imageHeight-27;statsY=footer-36;
-        step=Math.max(24,(statsY-55)/3);
-        int cell=(leftW-12)/2;
+        // Scale the CONTENT, not just the frame. Retain the full viewport.
+        scale=Math.max(1f,Math.min(imageWidth/416f,imageHeight/282f));
+        w=(int)(imageWidth/scale);h=(int)(imageHeight/scale);
+        footer=h-25;mainY=70;mainH=footer-mainY-6;
+        leftW=(w-28)/2;rightX=18+leftW;rightW=w-rightX-10;
+        cell=(leftW-16)/2;
         for(int i=0;i<6;i++){
-            int x=16+(i%2)*cell,y=55+(i/2)*step;
-            adjust[i*2]=control(x,y,16,15,Component.literal("-"),i*2);
-            adjust[i*2+1]=control(x+cell-21,y,16,15,Component.literal("+"),i*2+1);
+            int x=17+(i%2)*cell,y=mainY+26+(i/2)*25;
+            adjust[i*2]=action(x,y,16,15,Component.literal("-"),i*2);
+            adjust[i*2+1]=action(x+cell-20,y,16,15,Component.literal("+"),i*2+1);
         }
-        int third=(imageWidth-30)/3;
-        toggle=control(10,footer,third,19,tr("turn_off_short"),VacuumMenu.TOGGLE);
-        debug=control(15+third,footer,third,19,tr("rays_off"),VacuumMenu.DEBUG);
-        area=control(20+2*third,footer,imageWidth-30-2*third,19,tr("area_off"),VacuumMenu.AREA);
-        int sw=rightW-16;
-        rays=addRenderableWidget(new PerformanceSlider(rightX+8,58,sw,0));
-        speed=addRenderableWidget(new PerformanceSlider(rightX+8,91,sw,1));
+        int third=(w-30)/3;
+        toggle=action(10,footer,third,19,tr("turn_off_short"),VacuumMenu.TOGGLE);
+        debug=action(15+third,footer,third,19,tr("rays_off"),VacuumMenu.DEBUG);
+        area=action(20+2*third,footer,w-30-2*third,19,tr("area_off"),VacuumMenu.AREA);
+        rays=addRenderableWidget(new PerformanceSlider(rightX+8,mainY+26,rightW-16,0));
+        speed=addRenderableWidget(new PerformanceSlider(rightX+8,mainY+61,rightW-16,1));
         int pw=(rightW-19)/4;
-        for(int i=0;i<4;i++)presets[i]=control(rightX+8+i*(pw+1),119,pw,15,Component.literal(""+(i+1)),15+i);
+        for(int i=0;i<4;i++)presets[i]=action(rightX+8+i*(pw+1),mainY+97,pw,17,Component.literal(""+(i+1)),15+i);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         for(int i=0;i<6;i++){
@@ -45,8 +62,9 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
             MachineTier t=MachineTier.byId(i);
             boolean selected=menu.rayBudget()==t.rays&&menu.speedLimit()==t.speed;
             presets[i].active=i<=menu.tier().ordinal();
-            presets[i].setMessage(Component.literal((selected?"*":"")+(rightW>=260?t.name():String.valueOf(i+1))));
-            presets[i].setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(t.name()+" / "+t.rays+" / "+String.format(Locale.ROOT,"%.2f",t.speed/100.0))));
+            String name=rightW>=200?t.name():new String[]{"B","A","E","U"}[i];
+            presets[i].setMessage(Component.literal((selected?"*":"")+name));
+            presets[i].setTooltip(Tooltip.create(Component.literal(t.name()+" / "+t.rays+" / "+String.format(Locale.ROOT,"%.2f",t.speed/100.0))));
         }
         toggle.setMessage(tr(menu.enabled()?"turn_off_short":"turn_on_short"));
         debug.setMessage(tr(menu.debug()?"rays_on":"rays_off"));debug.active=menu.canDebug();
@@ -54,69 +72,100 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
         rays.sync();speed.sync();
         super.render(g,mx,my,partial);
     }
+    private int cardX(int i){return 10+i*((w-20)/4);}
+    private int cardW(int i){return i==3?w-10-cardX(i):(w-20)/4-4;}
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
-        frame(g);
-        panel(g,10,32,leftW,statsY-37);
-        panel(g,rightX,32,rightW,statsY-37);
-        panel(g,10,statsY,imageWidth-20,31);
-        int cell=(leftW-12)/2;
+        rect(g,0,0,imageWidth,imageHeight,FRAME);
+        rect(g,2,2,imageWidth-4,imageHeight-4,BODY);
+        fill(g,2,2,w-4,2,menu.tier().color);
+        fill(g,10,26,w-20,1,EDGE);
+        for(int i=0;i<4;i++)tile(g,cardX(i),32,cardW(i),32);
+        progress(g,cardX(2)+6,59,cardW(2)-12,2,menu.energy(),menu.energyMax(),CYAN);
+        tile(g,10,mainY,leftW,mainH);
+        tile(g,rightX,mainY,rightW,mainH);
         for(int i=0;i<6;i++){
-            int x=16+(i%2)*cell,y=55+(i/2)*step;
-            rect(g,x+17,y,Math.max(1,cell-39),15,BODY);
+            int x=17+(i%2)*cell,y=mainY+26+(i/2)*25;
+            fill(g,x+17,y,Math.max(1,cell-38),15,BODY);
         }
-        if(statsY>=177){
-            int y=146;
-            bar(g,rightX+8,y+13,rightW-16,5,menu.energy(),menu.energyMax(),CYAN);
+        int dy=mainY+105,dh=mainH-110;
+        if(dh>=30)diagram(g,17,dy,leftW-14,dh);
+        if(mainH>=146){
+            int y=mainY+122;
+            fill(g,rightX+8,y,rightW-16,1,EDGE);
+            progress(g,rightX+8,y+18,rightW-16,5,menu.measuredRays(),menu.rayBudget()*20L,CYAN);
         }
+    }
+    // Top view: position of the vacuum and the true asymmetric X/Z extents.
+    private void diagram(GuiGraphics g,int x,int y,int width,int height){
+        fill(g,x,y,width,height,BODY);
+        int sideW=Math.max(20,width/4),bw=width-sideW-12;
+        int rx=menu.extent(0)+menu.extent(1)+1,rz=menu.extent(4)+menu.extent(5)+1;
+        float unit=Math.min((bw-6)/(float)rx,(height-6)/(float)rz);
+        int rw=Math.max(1,Math.round(rx*unit)),rh=Math.max(1,Math.round(rz*unit));
+        int ox=x+3+(bw-rw)/2,oy=y+(height-rh)/2;
+        fill(g,ox,oy,rw,rh,0xff203b42);
+        fill(g,ox,oy,rw,1,CYAN);fill(g,ox,oy+rh-1,rw,1,CYAN);
+        fill(g,ox,oy,1,rh,CYAN);fill(g,ox+rw-1,oy,1,rh,CYAN);
+        int stride=Math.max(1,(int)Math.ceil(4/Math.max(.01,unit)));
+        for(int i=stride;i<rx;i+=stride)fill(g,ox+Math.round(i*unit),oy,1,rh,0xff36545b);
+        for(int i=stride;i<rz;i+=stride)fill(g,ox,oy+Math.round(i*unit),rw,1,0xff36545b);
+        int cx=ox+Math.round((menu.extent(0)+.5f)*unit),cz=oy+Math.round((menu.extent(4)+.5f)*unit);
+        fill(g,cx-2,cz-2,5,5,TEXT);
+        int sx=x+width-sideW,down=menu.extent(2),up=menu.extent(3);
+        float u=(height-6)/(float)Math.max(1,down+up+1);
+        int middle=y+3+Math.round(up*u);
+        int bot=y+height-3;
+        fill(g,sx+3,y+3,sideW-7,bot-y-3,0xff203b42);
+        fill(g,sx+3,y+3,1,bot-y-3,CYAN);fill(g,sx+sideW-5,y+3,1,bot-y-3,CYAN);
+        fill(g,sx+3,middle,sideW-7,Math.max(2,Math.round(u)),TEXT);
+    }
+    private void fit(GuiGraphics g,String value,int x,int y,int width,int color,float size){
+        large(g,value,x,y,Math.max(1,width),color,size);
+    }
+    private void metric(GuiGraphics g,int i,String key,String value,int color){
+        int x=cardX(i)+6,width=cardW(i)-12;
+        fit(g,tr(key).getString(),x,37,width,MUTED,1);
+        fit(g,value,x,48,width,color,1.35f);
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){
-        header(g,menu.tier());
-        label(g,tr("working_area"),16,37,MUTED);
+        g.pose().pushPose();g.pose().scale(scale,scale,1);
+        fit(g,title.getString(),12,10,w-105,TEXT,1.25f);
+        String tier=menu.tier().name();
+        g.drawString(font,tier,w-12-font.width(tier),11,menu.tier().color,false);
+        metric(g,0,"actual_ray_rate",fmt(menu.measuredRays()),CYAN);
+        metric(g,1,"actual_hit_rate",fmt(menu.measuredHits()),TEXT);
+        metric(g,2,"energy",fmt(menu.energy())+" / "+fmt(menu.energyMax()),TEXT);
+        metric(g,3,"barn_link",tr(menu.connected()?"connected":"disconnected").getString(),menu.connected()?CYAN:RED);
+        fit(g,tr("working_area").getString(),17,mainY+6,leftW-14,MUTED,1);
         int x=menu.extent(0)+menu.extent(1)+1,z=menu.extent(4)+menu.extent(5)+1;
         int y=menu.extent(2)+(menu.extent(3)==0?0:menu.extent(3)+1);
-        String dims=x+" × "+y+" × "+z;
-        if(leftW>=184)g.drawString(font,dims,10+leftW-6-font.width(dims),37,CYAN,false);
-        else number(g,dims,16,statsY-16,leftW-12,CYAN);
-        int cell=(leftW-12)/2;
+        String dims=x+" x "+y+" x "+z;
+        if(leftW>=165)g.drawString(font,dims,10+leftW-7-font.width(dims),mainY+6,CYAN,false);
         for(int i=0;i<6;i++){
-            int xx=16+(i%2)*cell,yy=55+(i/2)*step;
-            String name=tr("dir_"+DIRECTIONS[i]).getString();
-            number(g,name,xx,yy-9,cell-4,MUTED);
-            g.drawCenteredString(font,Integer.toString(menu.extent(i)),xx+(cell-5)/2,yy+4,TEXT);
+            int xx=17+(i%2)*cell,yy=mainY+26+(i/2)*25;
+            fit(g,tr("dir_"+DIRECTIONS[i]).getString(),xx,yy-9,cell-3,MUTED,1);
+            g.drawCenteredString(font,Integer.toString(menu.extent(i)),xx+(cell-4)/2,yy+4,TEXT);
         }
-        label(g,tr("performance"),rightX+8,37,MUTED);
-        number(g,tr("ray_setting").getString(),rightX+8,49,rightW-16,TEXT);
-        number(g,tr("speed_setting").getString(),rightX+8,82,rightW-16,TEXT);
-        if(statsY>=177){
-            label(g,tr("energy"),rightX+8,146,MUTED);
-            String en=fmt(menu.energy())+" / "+fmt(menu.energyMax());
-            number(g,en,rightX+8,166,rightW-16,TEXT);
-            if(statsY>=207){
-                number(g,tr("ray_rate",fmt((long)menu.rayBudget()*20/menu.scanInterval())).getString(),rightX+8,181,rightW-16,CYAN);
-                number(g,tr("target_limit",menu.targets(),menu.targetLimit()).getString(),rightX+8,193,rightW-16,MUTED);
+        fit(g,tr("performance").getString(),rightX+8,mainY+6,rightW-16,MUTED,1);
+        fit(g,tr("ray_setting").getString(),rightX+8,mainY+16,rightW-16,TEXT,1);
+        fit(g,tr("speed_setting").getString(),rightX+8,mainY+51,rightW-16,TEXT,1);
+        fit(g,tr("profiles").getString(),rightX+8,mainY+87,rightW-16,MUTED,1);
+        if(mainH>=146){
+            int yy=mainY+122;
+            fit(g,tr("ray_rate",fmt(menu.rayBudget()*20L)).getString(),rightX+8,yy+6,rightW-16,CYAN,1);
+            if(mainH>=165){
+                fit(g,tr("target_limit",menu.targets(),menu.targetLimit()).getString(),rightX+8,yy+28,rightW-16,MUTED,1);
+                fit(g,menu.consumption()+" / "+menu.energyCost()+" FE/t",rightX+8,yy+39,rightW-16,TEXT,1);
             }
         }
-        int col=(imageWidth-32)/4;
-        stat(g,16,statsY+5,col-5,"scanned",fmt(menu.rays()),TEXT);
-        stat(g,16+col,statsY+5,col-5,"hits",fmt(menu.hits()),CYAN);
-        int ex=16+2*col,bx=16+3*col;
-        number(g,tr("energy").getString(),ex,statsY+3,col-5,MUTED);
-        number(g,fmt(menu.energy())+" / "+fmt(menu.energyMax()),ex,statsY+12,col-5,TEXT);
-        number(g,menu.consumption()+" / "+menu.energyCost()+" FE/t",ex,statsY+21,col-5,CYAN);
-        number(g,tr("barn_link").getString(),bx,statsY+3,col-5,MUTED);
-        number(g,tr(menu.connected()?"connected":"disconnected").getString(),bx,statsY+12,col-5,menu.connected()?CYAN:RED);
-        number(g,tr("target_limit",menu.targets(),menu.targetLimit()).getString(),bx,statsY+21,col-5,TEXT);
-    }
-    private void stat(GuiGraphics g,int x,int y,int w,String key,String value,int color){
-        number(g,tr(key).getString(),x,y,w,MUTED);
-        large(g,value,x,y+12,w,color,1.15f);
+        g.pose().popPose();
     }
 
     private final class PerformanceSlider extends AbstractSliderButton {
         final int field;
         private int last=-1,hold;
         PerformanceSlider(int x,int y,int width,int field){
-            super(x+leftPos,y+topPos,width,18,Component.empty(),0);
+            super(leftPos+px(x),topPos+px(y),px(width),px(20),Component.empty(),0);
             this.field=field;sync();
         }
         private int min(){return field==0?1:5;}
@@ -140,11 +189,13 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
         }
         @Override public void renderWidget(GuiGraphics g,int mx,int my,float partial){
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-            g.fill(x,y,x+w,y+h,BODY);g.fill(x+3,y+h-5,x+w-3,y+h-2,EDGE);
-            int k=(int)Math.round((w-10)*value);
-            g.fill(x+3,y+h-5,x+5+k,y+h-2,CYAN);
-            g.fill(x+3+k,y+h-7,x+7+k,y+h, isHoveredOrFocused()?TEXT:CYAN);
-            g.drawCenteredString(font,getMessage(),x+w/2,y+2,TEXT);
+            int p=px(5),track=y+h-px(6),knob=x+p+(int)Math.round((w-2*p)*value);
+            g.fill(x,y,x+w,y+h,BODY);
+            g.fill(x+p,track,x+w-p,track+px(3),EDGE);
+            g.fill(x+p,track,Math.max(x+p+1,knob),track+px(3),CYAN);
+            g.fill(knob-px(2),track-px(2),knob+px(2),track+px(5),isHoveredOrFocused()?TEXT:CYAN);
+            g.pose().pushPose();g.pose().translate(x+w/2.0,y+px(2),0);g.pose().scale(scale,scale,1);
+            g.drawCenteredString(font,getMessage(),0,0,TEXT);g.pose().popPose();
         }
     }
 }

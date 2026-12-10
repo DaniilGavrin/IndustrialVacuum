@@ -71,7 +71,11 @@ abstract class IndustrialScreen<T extends MachineMenu> extends AbstractContainer
             int border=!active?EDGE:isHoveredOrFocused()?CYAN:FRAME;
             g.fill(x,y,x+w,y+h,border);
             g.fill(x+1,y+1,x+w-1,y+h-1,!active?BODY:isHoveredOrFocused()?0xff294955:PANEL);
-            g.drawCenteredString(font,getMessage(),x+w/2,y+(h-8)/2,!active?MUTED:TEXT);
+            float scale=Math.min(Math.max(1f,h/18f),(w-4)/(float)Math.max(1,font.width(getMessage())));
+            g.pose().pushPose();
+            g.pose().translate(x+w/2.0,y+(h-8*scale)/2.0,0);g.pose().scale(scale,scale,1);
+            g.drawCenteredString(font,getMessage(),0,0,!active?MUTED:TEXT);
+            g.pose().popPose();
         }
     }
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partialTick){

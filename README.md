@@ -26,3 +26,5 @@ Existing vacuum/barn IDs are Basic; advanced, elite and ultimate are separate re
 
 ## Per-tick scanning correction
 Ray slider and presets now set a budget per game tick, independent of the legacy scanIntervalTicks setting (kept in config only for compatibility). Actual executed raycasts exclude unloaded-chunk rejections. Measured rays and hits per 20 game ticks are sampled server-side, including zero-work ticks. Rates are per game-second at 20 TPS, not a wall-clock benchmark. Debug mode transmits every executed ray (maximum 384 per vacuum per tick); client draws up to 16,384 rays across nearby machines, nearest first. This costs more network and GPU time only with diagnostics enabled. Normal suction and physics are unchanged.
+
+Vacuum dashboard now scales content with viewport size, groups directional controls tightly, shows a proportional X/Z top-view and vertical cross section on larger screens, and displays measured ray/hit telemetry rather than a theoretical count only. Full-size outer panel retained.
