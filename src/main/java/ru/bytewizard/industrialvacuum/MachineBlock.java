@@ -42,6 +42,17 @@ public final class MachineBlock extends BaseEntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
+            if (!player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                if(be instanceof VacuumEntity v){
+                    v.initExtents();
+                    serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new VacuumMenu(id,inv,v),Component.translatable("block.industrialvacuum.vacuum")));
+                    return InteractionResult.CONSUME;
+                }
+                if(be instanceof BarnEntity barn){
+                    serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new BarnMenu(id,inv,barn),Component.translatable("block.industrialvacuum.barn")));
+                    return InteractionResult.CONSUME;
+                }
+            }
             if (be instanceof BarnEntity barn) player.displayClientMessage(Component.translatable("message.industrialvacuum.barn", barn.total(), barn.capacity(), barn.collected(), barn.exported()), false);
             if (be instanceof VacuumEntity v) player.displayClientMessage(Component.translatable("message.industrialvacuum.vacuum", v.energy().getEnergyStored(), v.targetCount(), v.hasRoute() ? "OK" : "--", v.scannedRays(), v.rayHits()), false);
         }

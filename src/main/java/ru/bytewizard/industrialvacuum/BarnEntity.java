@@ -16,6 +16,20 @@ public final class BarnEntity extends BlockEntity {
     private final int[] amounts=new int[KINDS];
     private int total;
     private long collected,exported;
+    private final java.util.Map<BlockPos,Long> connections=new java.util.HashMap<>();
+    public void reportConnection(BlockPos pos,long tick){
+        connections.put(pos.immutable(),tick);
+        if(tick%20==0)connections.values().removeIf(t->tick-t>2);
+    }
+    public int connectedCount(){
+        if(level==null)return 0;
+        long tick=level.getGameTime();
+        connections.values().removeIf(t->tick-t>2);
+        return connections.size();
+    }
+    public int amountAt(int slot){return slot>=0&&slot<KINDS?amounts[slot]:0;}
+    public ItemStack viewAt(int slot){return amountAt(slot)>0?keys[slot].copyWithCount(1):ItemStack.EMPTY;}
+    public int kinds(){return KINDS;}
     public BarnEntity(BlockPos pos,BlockState state) {
         super(IndustrialVacuum.BARN_BE.get(),pos,state);
         java.util.Arrays.fill(keys,ItemStack.EMPTY);

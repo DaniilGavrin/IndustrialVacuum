@@ -47,6 +47,12 @@ final class VacuumDebug {
                     .then(Commands.literal("off").executes(c->set(c.getSource(),false)))
                     .then(Commands.literal("status").executes(c->status(c.getSource()))))));
     }
+    static boolean enabledFor(ServerPlayer player){return viewers.containsKey(player);}
+    static void toggleFor(ServerPlayer player){
+        if(!player.hasPermissions(2))return;
+        if(viewers.containsKey(player))viewers.remove(player);
+        else viewers.put(player,new Subscription());
+    }
     private static int set(CommandSourceStack source,boolean enable) throws CommandSyntaxException {
         ServerPlayer player=source.getPlayerOrException();
         if(enable) viewers.computeIfAbsent(player,k->new Subscription());

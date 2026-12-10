@@ -22,6 +22,28 @@ public final class VacuumEntity extends BlockEntity {
     private long revision=-1,nextRoute,nextScan;
     private long scanCursor;
     private long scannedRays, rayHits;
+    // -X,+X,-Y,+Y,-Z,+Z. Null until initialized from server defaults.
+    private int[] extents;
+    private boolean enabled=true;
+    private boolean connected;
+    private int consumption;
+    public void initExtents(){
+        if(extents==null){
+            int r=Config.RADIUS.get();
+            extents=new int[]{r,r,Config.DEPTH.get(),0,r,r};
+        }
+    }
+    public int extent(int i){initExtents();return extents[i];}
+    public void adjustExtent(int i,int delta){
+        if(i<0||i>=6)return;
+        initExtents();
+        int n=Math.max(i==2?1:0,Math.min(32,extents[i]+delta));
+        if(n!=extents[i]){extents[i]=n;nextScan=0;setChanged();}
+    }
+    public boolean enabled(){return enabled;}
+    public void toggle(){enabled=!enabled;setChanged();}
+    public boolean connected(){return connected;}
+    public int consumption(){return consumption;}
     private final class Power extends EnergyStorage {
         Power(){super(10000,1000,1000);}
         @Override public int receiveEnergy(int amount,boolean simulate){
@@ -41,8 +63,13 @@ public final class VacuumEntity extends BlockEntity {
     public boolean hasRoute(){return route!=null;}
     public long scannedRays(){return scannedRays;}
     public long rayHits(){return rayHits;}
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());}
-    @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){super.loadAdditional(tag,registries);power.restore(tag.getInt("Energy"));}
+    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());if(extents!=null)tag.putIntArray("Extents",extents);tag.putBoolean("Enabled",enabled);}
+    @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){super.loadAdditional(tag,registries);power.restore(tag.getInt("Energy"));
+        int[] saved=tag.getIntArray("Extents");
+        extents=saved.length==6?saved:null;
+        if(extents!=null)for(int i=0;i<6;i++)extents[i]=Math.max(i==2?1:0,Math.min(32,extents[i]));
+        enabled=!tag.contains("Enabled")||tag.getBoolean("Enabled");
+    }
     public static void tick(Level level,BlockPos pos,BlockState state,VacuumEntity self){
         if(level instanceof ServerLevel server)self.work(server);
     }
@@ -69,19 +96,22 @@ public final class VacuumEntity extends BlockEntity {
     }
     private Vec3 center(ItemEntity e){return e.getBoundingBox().getCenter();}
     private void work(ServerLevel level){
+        initExtents();
+        consumption=0;
         long now=level.getGameTime(), rev=DuctNetwork.revision(level);
         if(rev!=revision||now>=nextRoute){
             revision=rev;route=DuctNetwork.find(level,worldPosition);nextRoute=now+(route==null?40:200);
         }
         BarnEntity barn=route==null?null:route.resolve(level);
-        if(barn==null||barn.total()>=barn.capacity()||power.getEnergyStored()<Config.ENERGY_COST.get()){
+        connected=barn!=null;
+        if(barn!=null)barn.reportConnection(worldPosition,now);
+        if(!enabled||barn==null||barn.total()>=barn.capacity()||power.getEnergyStored()<Config.ENERGY_COST.get()){
             clear(level);return;
         }
         // Mouth below the collision box. Items must reach it physically.
         Vec3 mouth=new Vec3(worldPosition.getX()+0.5,worldPosition.getY()-0.15,worldPosition.getZ()+0.5);
-        int r=Config.RADIUS.get(), depth=Config.DEPTH.get();
-        AABB area=new AABB(worldPosition.getX()-r,worldPosition.getY()-depth,worldPosition.getZ()-r,
-            worldPosition.getX()+r+1,worldPosition.getY(),worldPosition.getZ()+r+1);
+        AABB area=new AABB(worldPosition.getX()-extents[0],worldPosition.getY()-extents[2],worldPosition.getZ()-extents[4],
+            worldPosition.getX()+extents[1]+1,worldPosition.getY()+(extents[3]==0?0:extents[3]+1),worldPosition.getZ()+extents[5]+1);
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();Entity e=level.getEntity(id);
             if(!(e instanceof ItemEntity item)||!item.isAlive()||!area.intersects(item.getBoundingBox())||barn.room(item.getItem())==0||!canClaim(item,now)||!clearRay(level,mouth,item)){
@@ -107,6 +137,7 @@ public final class VacuumEntity extends BlockEntity {
             }
         }
         if(targets.isEmpty()||!power.consume(Config.ENERGY_COST.get()))return;
+        consumption=Config.ENERGY_COST.get();
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();
             if(!(level.getEntity(id) instanceof ItemEntity item)||!item.isAlive()){it.remove();continue;}

@@ -25,12 +25,14 @@ final class VacuumScanner {
     static Vec3 endpoint(AABB area,Vec3 mouth,long index,long salt){
         // Three of seven rays sample the bottom; four sample the side faces.
         // Together these five faces cover the entire downward volume, including near-horizontal rays.
-        int face=(int)Math.floorMod(index,7L);
-        long sample=index/7+1;
+        boolean upper=area.maxY-mouth.y>0.5;
+        int faces=upper?8:7;
+        int face=(int)Math.floorMod(index,(long)faces);
+        long sample=index/faces+1;
         double u=fract(halton(sample,2)+(salt&65535L)/65536.0);
         double v=fract(halton(sample,3)+((salt>>>16)&65535L)/65536.0);
         double x=mix(area.minX,area.maxX,u),z=mix(area.minZ,area.maxZ,v);
-        double y=mix(area.minY,mouth.y,v);
+        double y=mix(area.minY,upper?area.maxY:mouth.y,v);
         return switch(face){
             case 0,1,2 -> {
                 // Different phases prevent three bottom rays from repeating the same point.
@@ -41,7 +43,8 @@ final class VacuumScanner {
             case 3 -> new Vec3(area.minX,y,mix(area.minZ,area.maxZ,u));
             case 4 -> new Vec3(area.maxX,y,mix(area.minZ,area.maxZ,u));
             case 5 -> new Vec3(x,y,area.minZ);
-            default -> new Vec3(x,y,area.maxZ);
+            case 6 -> new Vec3(x,y,area.maxZ);
+            default -> new Vec3(x,area.maxY,z);
         };
     }
 
