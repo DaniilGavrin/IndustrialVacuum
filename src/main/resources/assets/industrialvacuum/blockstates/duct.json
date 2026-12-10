@@ -23,8 +23,7 @@
         "east": "false"
       },
       "apply": {
-        "model": "industrialvacuum:block/duct_straight",
-        "y": 90
+        "model": "industrialvacuum:block/duct_straight_z"
       }
     },
     {
@@ -37,9 +36,7 @@
         "east": "false"
       },
       "apply": {
-        "model": "industrialvacuum:block/duct_straight",
-        "x": 90,
-        "y": 90
+        "model": "industrialvacuum:block/duct_straight_y"
       }
     },
     {

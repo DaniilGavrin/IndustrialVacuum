@@ -20,6 +20,7 @@ public final class VacuumEntity extends BlockEntity {
     private final Set<UUID> targets=new LinkedHashSet<>();
     private DuctNetwork.Route route;
     private long revision=-1,nextRoute,nextScan;
+    private int scanCursor;
     private final class Power extends EnergyStorage {
         Power(){super(10000,1000,1000);}
         @Override public int receiveEnergy(int amount,boolean simulate){
@@ -89,10 +90,14 @@ public final class VacuumEntity extends BlockEntity {
             if(targets.size()<Config.TARGETS.get()){
                 List<ItemEntity> found=level.getEntitiesOfClass(ItemEntity.class,area,e->e.isAlive()&&!targets.contains(e.getUUID())&&canClaim(e,now)&&barn.room(e.getItem())>0);
                 found.sort(Comparator.comparingDouble(e->e.distanceToSqr(mouth)));
-                int rays=0;
-                for(ItemEntity item:found){
-                    if(targets.size()>=Config.TARGETS.get()||rays++>=Config.TARGETS.get()*2)break;
-                    if(clearRay(level,mouth,item)){claim(item,now);targets.add(item.getUUID());}
+                int budget=Math.min(found.size(),Config.TARGETS.get()*2);
+                if(!found.isEmpty()){
+                    int start=Math.floorMod(scanCursor,found.size()), scanned=0;
+                    while(scanned<budget&&targets.size()<Config.TARGETS.get()){
+                        ItemEntity item=found.get((start+scanned++)%found.size());
+                        if(clearRay(level,mouth,item)){claim(item,now);targets.add(item.getUUID());}
+                    }
+                    scanCursor=(start+scanned)%found.size();
                 }
             }
         }
