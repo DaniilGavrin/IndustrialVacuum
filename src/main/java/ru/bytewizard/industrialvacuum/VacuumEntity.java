@@ -20,7 +20,8 @@ public final class VacuumEntity extends BlockEntity {
     private final Set<UUID> targets=new LinkedHashSet<>();
     private DuctNetwork.Route route;
     private long revision=-1,nextRoute,nextScan;
-    private int scanCursor;
+    private long scanCursor;
+    private long scannedRays, rayHits;
     private final class Power extends EnergyStorage {
         Power(){super(10000,1000,1000);}
         @Override public int receiveEnergy(int amount,boolean simulate){
@@ -38,6 +39,8 @@ public final class VacuumEntity extends BlockEntity {
     public EnergyStorage energy(){return power;}
     public int targetCount(){return targets.size();}
     public boolean hasRoute(){return route!=null;}
+    public long scannedRays(){return scannedRays;}
+    public long rayHits(){return rayHits;}
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());}
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){super.loadAdditional(tag,registries);power.restore(tag.getInt("Energy"));}
     public static void tick(Level level,BlockPos pos,BlockState state,VacuumEntity self){
@@ -87,17 +90,19 @@ public final class VacuumEntity extends BlockEntity {
         }
         if(now>=nextScan){
             nextScan=now+Config.SCAN_INTERVAL.get();
-            if(targets.size()<Config.TARGETS.get()){
-                List<ItemEntity> found=level.getEntitiesOfClass(ItemEntity.class,area,e->e.isAlive()&&!targets.contains(e.getUUID())&&canClaim(e,now)&&barn.room(e.getItem())>0);
-                found.sort(Comparator.comparingDouble(e->e.distanceToSqr(mouth)));
-                int budget=Math.min(found.size(),Config.TARGETS.get()*2);
-                if(!found.isEmpty()){
-                    int start=Math.floorMod(scanCursor,found.size()), scanned=0;
-                    while(scanned<budget&&targets.size()<Config.TARGETS.get()){
-                        ItemEntity item=found.get((start+scanned++)%found.size());
-                        if(clearRay(level,mouth,item)){claim(item,now);targets.add(item.getUUID());}
+            // Directions are generated independently of the items in the room.
+            // A target can enter the suction set ONLY after a scanning ray hits its AABB.
+            for(int i=0;i<Config.RAYS_PER_SCAN.get() && targets.size()<Config.TARGETS.get();i++){
+                long sample=++scanCursor;
+                Vec3 end=VacuumScanner.endpoint(area,mouth,sample,worldPosition.asLong());
+                scannedRays++;
+                ItemEntity hit=VacuumScanner.cast(level,mouth,end);
+                if(hit!=null){
+                    rayHits++;
+                    if(!targets.contains(hit.getUUID())&&canClaim(hit,now)&&barn.room(hit.getItem())>0){
+                        claim(hit,now);
+                        targets.add(hit.getUUID());
                     }
-                    scanCursor=(start+scanned)%found.size();
                 }
             }
         }
@@ -123,8 +128,15 @@ public final class VacuumEntity extends BlockEntity {
             if(v.length()>0.75)v=v.normalize().scale(0.75);
             item.setDeltaMovement(v);item.hasImpulse=true;
             if(now%4==0){
-                Vec3 p=center(item).lerp(mouth,0.5);
-                level.sendParticles(ParticleTypes.END_ROD,p.x,p.y,p.z,1,0,0,0,0);
+                // Temporary directed airflow: particles originate along the current
+                // capture line and move toward the mouth, not outward.
+                Vec3 direction=delta.normalize();
+                for(int j=0;j<3;j++){
+                    double t=(j+level.random.nextDouble())/3.0;
+                    Vec3 p=center(item).lerp(mouth,t);
+                    level.sendParticles(ParticleTypes.CLOUD,p.x,p.y,p.z,0,
+                        direction.x,direction.y,direction.z,0.22);
+                }
             }
         }
     }

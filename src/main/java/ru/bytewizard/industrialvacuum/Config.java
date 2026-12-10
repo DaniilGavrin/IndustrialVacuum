@@ -8,7 +8,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue RADIUS = B.defineInRange("horizontalRadius", 18, 1, 32);
     public static final ModConfigSpec.IntValue DEPTH = B.defineInRange("depthBelow", 9, 1, 32);
     public static final ModConfigSpec.IntValue TARGETS = B.defineInRange("maximumTargets", 32, 1, 128);
-    public static final ModConfigSpec.IntValue SCAN_INTERVAL = B.defineInRange("scanIntervalTicks", 10, 1, 100);
+    public static final ModConfigSpec.IntValue SCAN_INTERVAL = B.defineInRange("scanIntervalTicks", 1, 1, 100);
+    public static final ModConfigSpec.IntValue RAYS_PER_SCAN = B.defineInRange("raysPerScan", 48, 1, 256);
     public static final ModConfigSpec.IntValue BARN_CAPACITY = B.defineInRange("barnCapacity", 1000, 1, 10000);
     public static final ModConfigSpec SPEC = B.build();
     private Config() {}

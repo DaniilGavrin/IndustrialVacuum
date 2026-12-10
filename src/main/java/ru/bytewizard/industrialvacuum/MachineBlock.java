@@ -43,7 +43,7 @@ public final class MachineBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof BarnEntity barn) player.displayClientMessage(Component.translatable("message.industrialvacuum.barn", barn.total(), barn.capacity(), barn.collected(), barn.exported()), false);
-            if (be instanceof VacuumEntity v) player.displayClientMessage(Component.translatable("message.industrialvacuum.vacuum", v.energy().getEnergyStored(), v.targetCount(), v.hasRoute() ? "OK" : "--"), false);
+            if (be instanceof VacuumEntity v) player.displayClientMessage(Component.translatable("message.industrialvacuum.vacuum", v.energy().getEnergyStored(), v.targetCount(), v.hasRoute() ? "OK" : "--", v.scannedRays(), v.rayHits()), false);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

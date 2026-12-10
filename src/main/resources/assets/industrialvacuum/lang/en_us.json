@@ -4,5 +4,5 @@
   "block.industrialvacuum.barn": "Industrial Barn",
   "block.industrialvacuum.duct": "Vacuum Duct",
   "message.industrialvacuum.barn": "Barn: %s / %s items | collected %s | exported %s",
-  "message.industrialvacuum.vacuum": "Vacuum: %s FE | targets %s | duct route %s"
+  "message.industrialvacuum.vacuum": "Vacuum: %s FE | targets %s | duct route %s | scan rays %s | ray hits %s"
 }
