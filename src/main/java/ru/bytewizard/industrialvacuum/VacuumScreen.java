@@ -192,7 +192,7 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
         if(mainH>=146){
             int yy=mainY+122;
             fit(g,tr("ray_rate",fmt(menu.rayBudget()*20L)).getString(),rightX+8,yy+6,rightW-16,CYAN,1);
-            if(mainH>=165){
+            if(mainH>=173){
                 fit(g,tr("target_limit",menu.targets(),menu.targetLimit()).getString(),rightX+8,yy+28,rightW-16,MUTED,1);
                 fit(g,menu.consumption()+" / "+menu.energyCost()+" FE/t",rightX+8,yy+39,rightW-16,TEXT,1);
             }
@@ -205,7 +205,8 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
                 int xx=graphX(i)+8,ww=graphW(i)-16;
                 fit(g,tr(keys[i]).getString(),xx,chartY+6,ww,MUTED,1);
                 fit(g,fmt(rates[i]),xx,chartY+17,ww,graphColor(i),1.25f);
-                fit(g,tr("total_stat",totals[i]).getString(),xx,chartY+chartH-12,ww,MUTED,1);
+                fit(g,tr("total_stat",totals[i]).getString(),xx,chartY+chartH-12,Math.max(1,ww-42),MUTED,1);
+                fit(g,"60s",xx+ww-26,chartY+chartH-12,26,MUTED,1);
             }
             if(chartH>=90&&rightW>=180){
                 double hit=menu.measuredRays()==0?0:100.0*menu.measuredHits()/menu.measuredRays();

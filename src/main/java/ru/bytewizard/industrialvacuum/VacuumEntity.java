@@ -50,7 +50,7 @@ public final class VacuumEntity extends BlockEntity {
             measuredRays=(int)Math.round((scannedRays-rateRays)*20.0/(tick-rateTick));
             measuredHits=(int)Math.round((rayHits-rateHits)*20.0/(tick-rateTick));
             measuredCollected=(int)Math.min(Integer.MAX_VALUE,Math.round((collected-rateCollected)*20.0/(tick-rateTick)));
-            rateTick=tick;rateRays=scannedRays;rateHits=rayHits;
+            rateTick=tick;rateRays=scannedRays;rateHits=rayHits;rateCollected=collected;
         }
     }
     private long scanCursor;
