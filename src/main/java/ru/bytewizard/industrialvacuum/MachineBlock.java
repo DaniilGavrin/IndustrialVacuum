@@ -45,6 +45,8 @@ public final class MachineBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
             if (!player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                // Repeated use packets must not replace an already open menu for this block.
+                if(serverPlayer.containerMenu instanceof MachineMenu menu&&menu.isFor(be)&&menu.stillValid(serverPlayer))return InteractionResult.CONSUME;
                 if(be instanceof VacuumEntity v){
                     v.initExtents();
                     serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new VacuumMenu(id,inv,v),state.getBlock().getName()));

@@ -71,3 +71,6 @@ Windows: `gradlew.bat build`. The distributable JAR is in `build/libs/`.
 Initial beta candidate. Dedicated-server, shader-pack and large-scale performance testing are not yet certified. Back up worlds before testing. Report issues at [GitHub Issues](https://github.com/DaniilGavrin/IndustrialVacuum/issues).
 
 See [CHANGELOG.md](CHANGELOG.md) for changes. Licensed under [MIT](LICENSE).
+
+### Terminal interaction hotfix
+Menu reach uses Minecraft's eye-to-block interaction geometry and honors extended block reach while preserving an eight-block minimum allowance. Duplicate use packets do not reopen the same valid terminal. Client-only world overlays are skipped behind machine terminals, without changing scanning, suction or debug subscriptions. If a terminal closes within ten server ticks, the server log records its position, reach and any server-side validity rejection. A value of not_rejected_by_stillValid means the reason needs further investigation. This is a candidate fix for reported immediate closure under ceiling vacuums; verify in-game with debug both on and off.

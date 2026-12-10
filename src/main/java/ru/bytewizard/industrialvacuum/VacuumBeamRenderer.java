@@ -18,6 +18,9 @@ public final class VacuumBeamRenderer {
     @SubscribeEvent public static void render(RenderLevelStageEvent event){
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         Minecraft mc=Minecraft.getInstance();
+        // World overlays are unnecessary behind our opaque machine terminal.
+        // This only skips drawing; scan physics, packets and debug settings continue.
+        if(mc.screen instanceof IndustrialScreen<?>)return;
         if(mc.player==null||mc.level==null||event.getPoseStack()==null)return;
         var machines=VisualFrame.current(mc.player);if(machines.isEmpty())return;
         var camera=event.getCamera().getPosition();
