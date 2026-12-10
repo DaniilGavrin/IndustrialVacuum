@@ -96,7 +96,7 @@ public final class VacuumEntity extends BlockEntity {
                 long sample=++scanCursor;
                 Vec3 end=VacuumScanner.endpoint(area,mouth,sample,worldPosition.asLong());
                 scannedRays++;
-                ItemEntity hit=VacuumScanner.cast(level,mouth,end);
+                ItemEntity hit=VacuumScanner.cast(level,mouth,end,i==0 && Math.floorMod(now+worldPosition.asLong(),4L)==0);
                 if(hit!=null){
                     rayHits++;
                     if(!targets.contains(hit.getUUID())&&canClaim(hit,now)&&barn.room(hit.getItem())>0){

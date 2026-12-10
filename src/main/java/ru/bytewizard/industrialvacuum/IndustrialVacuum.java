@@ -44,6 +44,7 @@ public final class IndustrialVacuum {
         ENTITIES.register(bus);
         TABS.register(bus);
         bus.addListener(this::capabilities);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(VacuumDebug::register);
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
     }
 

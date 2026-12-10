@@ -17,6 +17,9 @@ final class VacuumScanner {
     private static double halton(long index,int base){
         double result=0.0,weight=1.0/base;
         while(index>0){result+=(index%base)*weight;index/=base;weight/=base;}
+        // Render the actual tested segment, never an independently fabricated ray.
+        if(result!=null||sampleDebug) VacuumDebug.trace(level,origin,hitPoint,
+            result!=null?VacuumDebug.Kind.ITEM:block.getType()==HitResult.Type.MISS?VacuumDebug.Kind.EMPTY:VacuumDebug.Kind.BLOCK);
         return result;
     }
     private static double fract(double x){return x-Math.floor(x);}
@@ -45,7 +48,7 @@ final class VacuumScanner {
         };
     }
 
-    static ItemEntity cast(ServerLevel level,Vec3 origin,Vec3 end){
+    static ItemEntity cast(ServerLevel level,Vec3 origin,Vec3 end,boolean sampleDebug){
         // Conservative loaded-chunk guard: scanning must never load a chunk.
         int x0=((int)Math.floor(Math.min(origin.x,end.x)))>>4;
         int x1=((int)Math.floor(Math.max(origin.x,end.x)))>>4;
@@ -60,6 +63,7 @@ final class VacuumScanner {
             ClipContext.Fluid.NONE,CollisionContext.empty()));
         Vec3 limit=block.getType()==HitResult.Type.MISS?end:block.getLocation();
         double nearest=origin.distanceToSqr(limit);
+        Vec3 hitPoint=limit;
         ItemEntity result=null;
         AABB broadphase=new AABB(origin,limit).inflate(1.0E-6);
         for(ItemEntity item:level.getEntitiesOfClass(ItemEntity.class,broadphase,ItemEntity::isAlive)){
@@ -67,7 +71,7 @@ final class VacuumScanner {
             Optional<Vec3> intersection=box.contains(origin)?Optional.of(origin):box.clip(origin,limit);
             if(intersection.isEmpty())continue;
             double distance=origin.distanceToSqr(intersection.get());
-            if(distance<nearest){nearest=distance;result=item;}
+            if(distance<nearest){nearest=distance;result=item;hitPoint=intersection.get();}
         }
         return result;
     }

@@ -4,5 +4,7 @@
   "block.industrialvacuum.barn": "Industrial Barn",
   "block.industrialvacuum.duct": "Vacuum Duct",
   "message.industrialvacuum.barn": "Barn: %s / %s items | collected %s | exported %s",
-  "message.industrialvacuum.vacuum": "Vacuum: %s FE | targets %s | duct route %s | scan rays %s | ray hits %s"
+  "message.industrialvacuum.vacuum": "Vacuum: %s FE | targets %s | duct route %s | scan rays %s | ray hits %s",
+  "message.industrialvacuum.debug.on": "Vacuum scan visualization enabled (blue: empty, red: block, green: item).",
+  "message.industrialvacuum.debug.off": "Vacuum scan visualization disabled."
 }
