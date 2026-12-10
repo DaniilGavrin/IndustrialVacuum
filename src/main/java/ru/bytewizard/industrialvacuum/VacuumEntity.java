@@ -56,11 +56,12 @@ public final class VacuumEntity extends BlockEntity {
     private void claim(ItemEntity item,long now){
         CompoundTag d=item.getPersistentData();d.putLong(CLAIM,worldPosition.asLong());d.putLong(UNTIL,now+20);
     }
-    private boolean clearRay(ServerLevel level,Vec3 from,Vec3 to){
+    private boolean clearRay(ServerLevel level,Vec3 from,ItemEntity item){
+        Vec3 to=center(item);
         int x0=((int)Math.floor(Math.min(from.x,to.x)))>>4,x1=((int)Math.floor(Math.max(from.x,to.x)))>>4;
         int z0=((int)Math.floor(Math.min(from.z,to.z)))>>4,z1=((int)Math.floor(Math.max(from.z,to.z)))>>4;
         for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)if(!level.hasChunk(x,z))return false;
-        return level.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,null)).getType()==HitResult.Type.MISS;
+        return level.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,item)).getType()==HitResult.Type.MISS;
     }
     private Vec3 center(ItemEntity e){return e.getBoundingBox().getCenter();}
     private void work(ServerLevel level){
@@ -79,7 +80,7 @@ public final class VacuumEntity extends BlockEntity {
             worldPosition.getX()+r+1,worldPosition.getY(),worldPosition.getZ()+r+1);
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();Entity e=level.getEntity(id);
-            if(!(e instanceof ItemEntity item)||!item.isAlive()||!area.intersects(item.getBoundingBox())||barn.room(item.getItem())==0||!canClaim(item,now)||!clearRay(level,mouth,center(item))){
+            if(!(e instanceof ItemEntity item)||!item.isAlive()||!area.intersects(item.getBoundingBox())||barn.room(item.getItem())==0||!canClaim(item,now)||!clearRay(level,mouth,item)){
                 release(level,id);it.remove();
             }
         }
@@ -91,7 +92,7 @@ public final class VacuumEntity extends BlockEntity {
                 int rays=0;
                 for(ItemEntity item:found){
                     if(targets.size()>=Config.TARGETS.get()||rays++>=Config.TARGETS.get()*2)break;
-                    if(clearRay(level,mouth,center(item))){claim(item,now);targets.add(item.getUUID());}
+                    if(clearRay(level,mouth,item)){claim(item,now);targets.add(item.getUUID());}
                 }
             }
         }
