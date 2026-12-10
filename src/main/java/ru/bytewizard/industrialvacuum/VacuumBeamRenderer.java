@@ -14,7 +14,7 @@ import java.util.*;
 
 @EventBusSubscriber(modid=IndustrialVacuum.MODID,value=Dist.CLIENT)
 public final class VacuumBeamRenderer {
-    private static final int MAX_DRAW_FLOWS=256,MAX_DRAW_RAYS=512;
+    private static final int MAX_DRAW_FLOWS=256,MAX_DRAW_RAYS=16384;
     @SubscribeEvent public static void render(RenderLevelStageEvent event){
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
         Minecraft mc=Minecraft.getInstance();
@@ -52,13 +52,15 @@ public final class VacuumBeamRenderer {
             Vec3 mouth=VisualFrame.mouth(pos).subtract(camera);
             for(var ray:entry.getValue().rays){
                 Vec3 end=mouth.add(ray.x(),ray.y(),ray.z());
-                int color=switch(ray.kind()){case 1->0xffff5050;case 2->0xff65ff95;default->0xff55adff;};
+                int color=switch(ray.kind()){case 1->0xc0ff5050;case 2->0xff65ff95;default->0x9055adff;};
                 line(out,pose,mouth,end,color);
-                // Small cross marks the precise endpoint, not a particle.
+                // Only hits get endpoint markers; empty rays remain thin lines.
+                if(ray.kind()!=0){
                 double s=0.055;
                 line(out,pose,end.add(-s,0,0),end.add(s,0,0),color);
                 line(out,pose,end.add(0,-s,0),end.add(0,s,0),color);
                 line(out,pose,end.add(0,0,-s),end.add(0,0,s),color);
+                }
                 if(++count>=MAX_DRAW_RAYS)break outer;
             }
         }

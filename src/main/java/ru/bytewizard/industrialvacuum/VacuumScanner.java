@@ -48,14 +48,16 @@ final class VacuumScanner {
         };
     }
 
-    static ItemEntity cast(ServerLevel level,Vec3 origin,Vec3 end,boolean sampleDebug,VacuumVisuals visuals){
+    record CastResult(boolean executed,ItemEntity item){}
+    private static final CastResult UNLOADED=new CastResult(false,null), MISS=new CastResult(true,null);
+    static CastResult cast(ServerLevel level,Vec3 origin,Vec3 end,VacuumVisuals visuals){
         // Conservative loaded-chunk guard: scanning must never load a chunk.
         int x0=((int)Math.floor(Math.min(origin.x,end.x)))>>4;
         int x1=((int)Math.floor(Math.max(origin.x,end.x)))>>4;
         int z0=((int)Math.floor(Math.min(origin.z,end.z)))>>4;
         int z1=((int)Math.floor(Math.max(origin.z,end.z)))>>4;
         for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)
-            if(!level.hasChunk(x,z))return null;
+            if(!level.hasChunk(x,z))return UNLOADED;
 
         // First resolve solid geometry, then intersect item hitboxes only along
         // the unobstructed segment. A wall always wins over an item behind it.
@@ -74,8 +76,8 @@ final class VacuumScanner {
             if(distance<nearest){nearest=distance;result=item;hitPoint=intersection.get();}
         }
         // Render the actual tested segment, never an independently fabricated ray.
-        if(result!=null||sampleDebug) visuals.ray(origin,hitPoint,
+        visuals.ray(origin,hitPoint,
             result!=null?VacuumDebug.Kind.ITEM:block.getType()==HitResult.Type.MISS?VacuumDebug.Kind.EMPTY:VacuumDebug.Kind.BLOCK);
-        return result;
+        return result==null?MISS:new CastResult(true,result);
     }
 }

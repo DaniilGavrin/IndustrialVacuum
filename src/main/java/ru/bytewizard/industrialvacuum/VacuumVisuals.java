@@ -24,10 +24,7 @@ final class VacuumVisuals {
         Vec3 delta=end.subtract(origin);
         VisualFrame.Ray ray=new VisualFrame.Ray((float)delta.x,(float)delta.y,(float)delta.z,kind.ordinal());
         if(rays.size()<VisualFrame.MAX_RAYS)rays.add(ray);
-        else if(kind==VacuumDebug.Kind.ITEM){
-            // Preserve item hits preferentially when the diagnostic batch is full.
-            for(int i=rays.size()-1;i>=0;i--)if(rays.get(i).kind()!=VacuumDebug.Kind.ITEM.ordinal()){rays.set(i,ray);break;}
-        }
+
     }
     void flow(int entityId){if(flows.size()<VisualFrame.MAX_FLOWS)flows.add(entityId);}
     private static boolean near(ServerPlayer p,BlockPos pos){

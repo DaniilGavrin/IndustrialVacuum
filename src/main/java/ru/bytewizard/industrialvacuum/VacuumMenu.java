@@ -7,7 +7,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 
 public final class VacuumMenu extends MachineMenu {
-    private static final int SIZE=31;
+    private static final int SIZE=33;
     public static final int TOGGLE=12,DEBUG=13,AREA=14;
     private final VacuumEntity vacuum;
     public VacuumMenu(int id,Inventory inventory){this(id,inventory,null);}
@@ -40,7 +40,9 @@ public final class VacuumMenu extends MachineMenu {
                     case 27->word(v.energy().getEnergyStored(),1);
                     case 28->word(v.energy().getMaxEnergyStored(),1);
                     case 29->v.energyCost();
-                    case 30->Config.SCAN_INTERVAL.get();
+                    case 30->1;
+                    case 31->v.measuredRays();
+                    case 32->v.measuredHits();
                     default->0;
                 };
             }
@@ -63,7 +65,9 @@ public final class VacuumMenu extends MachineMenu {
     public int speedLimit(){return Math.max(5,data.get(25));}
     public int targetLimit(){return data.get(26);}
     public int energyCost(){return data.get(29)&65535;}
-    public int scanInterval(){return Math.max(1,data.get(30));}
+    public int scanInterval(){return 1;}
+    public int measuredRays(){return data.get(31)&65535;}
+    public int measuredHits(){return data.get(32)&65535;}
     public void performance(Player player,int field,int value){
         if(vacuum!=null&&stillValid(player)){vacuum.performance(field,value);broadcastChanges();}
     }

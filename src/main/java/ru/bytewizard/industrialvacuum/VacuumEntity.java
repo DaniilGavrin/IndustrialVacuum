@@ -34,7 +34,19 @@ public final class VacuumEntity extends BlockEntity {
     public void preset(int index){if(index<0||index>tier().ordinal())return;MachineTier t=MachineTier.byId(index);performance(0,t.rays);performance(1,t.speed);}
     private final Set<UUID> targets=new LinkedHashSet<>();
     private DuctNetwork.Route route;
-    private long revision=-1,nextRoute,nextScan;
+    private long revision=-1,nextRoute;
+    private long rateTick=Long.MIN_VALUE,rateRays,rateHits;
+    private int measuredRays,measuredHits;
+    public int measuredRays(){return measuredRays;}
+    public int measuredHits(){return measuredHits;}
+    private void sampleRate(long tick){
+        if(rateTick==Long.MIN_VALUE){rateTick=tick;rateRays=scannedRays;rateHits=rayHits;}
+        else if(tick-rateTick>=20){
+            measuredRays=(int)Math.round((scannedRays-rateRays)*20.0/(tick-rateTick));
+            measuredHits=(int)Math.round((rayHits-rateHits)*20.0/(tick-rateTick));
+            rateTick=tick;rateRays=scannedRays;rateHits=rayHits;
+        }
+    }
     private long scanCursor;
     private long scannedRays, rayHits;
     private final VacuumVisuals visuals=new VacuumVisuals();
@@ -54,7 +66,7 @@ public final class VacuumEntity extends BlockEntity {
         if(i<0||i>=6)return;
         initExtents();
         int n=Math.max(i==2?1:0,Math.min(32,extents[i]+delta));
-        if(n!=extents[i]){extents[i]=n;nextScan=0;setChanged();}
+        if(n!=extents[i]){extents[i]=n;setChanged();}
     }
     public AABB workingArea(){
         initExtents();
@@ -97,6 +109,7 @@ public final class VacuumEntity extends BlockEntity {
         if(level instanceof ServerLevel server){
             self.visuals.begin(server,pos);
             self.work(server);
+            self.sampleRate(server.getGameTime());
             self.visuals.publish(server,pos);
         }
     }
@@ -148,15 +161,16 @@ public final class VacuumEntity extends BlockEntity {
         while(targets.size()>targetLimit()){
             UUID id=targets.iterator().next();release(level,id);targets.remove(id);
         }
-        if(now>=nextScan){
-            nextScan=now+Config.SCAN_INTERVAL.get();
+        { // Per-tick budget: no legacy scanIntervalTicks throttling.
             // Directions are generated independently of the items in the room.
             // A target can enter the suction set ONLY after a scanning ray hits its AABB.
             for(int i=0;i<rayBudget() && targets.size()<targetLimit();i++){
                 long sample=++scanCursor;
                 Vec3 end=VacuumScanner.endpoint(area,mouth,sample,worldPosition.asLong());
+                VacuumScanner.CastResult result=VacuumScanner.cast(level,mouth,end,visuals);
+                if(!result.executed())continue;
                 scannedRays++;
-                ItemEntity hit=VacuumScanner.cast(level,mouth,end,i<4,visuals);
+                ItemEntity hit=result.item();
                 if(hit!=null){
                     rayHits++;
                     if(!targets.contains(hit.getUUID())&&canClaim(hit,now)&&barn.room(hit.getItem())>0){

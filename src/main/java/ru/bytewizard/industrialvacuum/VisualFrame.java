@@ -14,7 +14,7 @@ import java.util.*;
 /** One batch per machine, not one packet per vertex or particle. */
 public record VisualFrame(BlockPos pos,boolean clearRays,boolean replaceFlows,
                           List<Ray> rays,List<Integer> flows) implements CustomPacketPayload {
-    static final int MAX_RAYS=16,MAX_FLOWS=256;
+    static final int MAX_RAYS=384,MAX_FLOWS=256;
     // Endpoints are relative to the intake, preserving precision at world borders.
     public record Ray(float x,float y,float z,int kind){}
     public static final Type<VisualFrame> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(IndustrialVacuum.MODID,"visual_frame"));
