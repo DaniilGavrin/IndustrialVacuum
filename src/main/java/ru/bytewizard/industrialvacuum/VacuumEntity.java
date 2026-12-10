@@ -36,14 +36,20 @@ public final class VacuumEntity extends BlockEntity {
     private DuctNetwork.Route route;
     private long revision=-1,nextRoute;
     private long rateTick=Long.MIN_VALUE,rateRays,rateHits;
-    private int measuredRays,measuredHits;
+    private int measuredRays,measuredHits,measuredCollected;
+    private long collected,rateCollected;
+    private int status;
+    public long collected(){return collected;}
+    public int measuredCollected(){return measuredCollected;}
+    public int status(){return status;}
     public int measuredRays(){return measuredRays;}
     public int measuredHits(){return measuredHits;}
     private void sampleRate(long tick){
-        if(rateTick==Long.MIN_VALUE){rateTick=tick;rateRays=scannedRays;rateHits=rayHits;}
+        if(rateTick==Long.MIN_VALUE){rateTick=tick;rateRays=scannedRays;rateHits=rayHits;rateCollected=collected;}
         else if(tick-rateTick>=20){
             measuredRays=(int)Math.round((scannedRays-rateRays)*20.0/(tick-rateTick));
             measuredHits=(int)Math.round((rayHits-rateHits)*20.0/(tick-rateTick));
+            measuredCollected=(int)Math.min(Integer.MAX_VALUE,Math.round((collected-rateCollected)*20.0/(tick-rateTick)));
             rateTick=tick;rateRays=scannedRays;rateHits=rayHits;
         }
     }
@@ -96,12 +102,13 @@ public final class VacuumEntity extends BlockEntity {
     public boolean hasRoute(){return route!=null;}
     public long scannedRays(){return scannedRays;}
     public long rayHits(){return rayHits;}
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());if(extents!=null)tag.putIntArray("Extents",extents);tag.putBoolean("Enabled",enabled);tag.putInt("RayBudget",rayBudget);tag.putInt("SpeedLimit",speedLimit);}
+    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){super.saveAdditional(tag,registries);tag.putInt("Energy",power.getEnergyStored());if(extents!=null)tag.putIntArray("Extents",extents);tag.putBoolean("Enabled",enabled);tag.putInt("RayBudget",rayBudget);tag.putInt("SpeedLimit",speedLimit);tag.putLong("VacuumCollected",collected);}
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){super.loadAdditional(tag,registries);power.restore(tag.getInt("Energy"));
         int[] saved=tag.getIntArray("Extents");
         extents=saved.length==6?saved:null;
         if(extents!=null)for(int i=0;i<6;i++)extents[i]=Math.max(i==2?1:0,Math.min(32,extents[i]));
         enabled=!tag.contains("Enabled")||tag.getBoolean("Enabled");
+        collected=Math.max(0,tag.getLong("VacuumCollected"));
         rayBudget=tag.getInt("RayBudget");if(rayBudget!=0)rayBudget=Math.max(1,Math.min(tier().rays,rayBudget));
         speedLimit=tag.getInt("SpeedLimit");if(speedLimit!=0)speedLimit=Math.max(5,Math.min(tier().speed,speedLimit));
     }
@@ -146,9 +153,8 @@ public final class VacuumEntity extends BlockEntity {
         connected=barn!=null;
         if(barn!=null)barn.reportConnection(worldPosition,now);
         AreaDebug.refresh(level,this,now);
-        if(!enabled||barn==null||barn.total()>=barn.capacity()||power.getEnergyStored()<energyCost()){
-            clear(level);return;
-        }
+        status=!enabled?1:barn==null?2:barn.total()>=barn.capacity()?3:power.getEnergyStored()<energyCost()?4:0;
+        if(status!=0){clear(level);return;}
         // Mouth below the collision box. Items must reach it physically.
         Vec3 mouth=new Vec3(worldPosition.getX()+0.5,worldPosition.getY()-0.15,worldPosition.getZ()+0.5);
         AABB area=workingArea();
@@ -181,7 +187,7 @@ public final class VacuumEntity extends BlockEntity {
             }
         }
         if(targets.isEmpty()||!power.consume(energyCost()))return;
-        consumption=energyCost();
+        consumption=energyCost();status=5;
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();
             if(!(level.getEntity(id) instanceof ItemEntity item)||!item.isAlive()){it.remove();continue;}
@@ -192,6 +198,7 @@ public final class VacuumEntity extends BlockEntity {
                 ItemStack stack=item.getItem();
                 int inserted=barn.receive(stack);
                 if(inserted>0){
+                    collected+=inserted;setChanged();
                     if(inserted==stack.getCount())item.discard();
                     else item.setItem(stack.copyWithCount(stack.getCount()-inserted));
                 }

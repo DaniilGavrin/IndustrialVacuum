@@ -64,5 +64,15 @@
   "gui.industrialvacuum.target_limit": "Targets: %s / %s",
   "gui.industrialvacuum.actual_ray_rate": "Rays / sec (20 TPS)",
   "gui.industrialvacuum.actual_hit_rate": "Hits / sec",
-  "gui.industrialvacuum.profiles": "Power profile"
+  "gui.industrialvacuum.profiles": "Power profile",
+  "gui.industrialvacuum.machine_status": "Status",
+  "gui.industrialvacuum.state_0": "Scanning",
+  "gui.industrialvacuum.state_1": "Disabled",
+  "gui.industrialvacuum.state_2": "No barn",
+  "gui.industrialvacuum.state_3": "Barn full",
+  "gui.industrialvacuum.state_4": "No power",
+  "gui.industrialvacuum.state_5": "Suction active",
+  "gui.industrialvacuum.collection_rate": "Collected / sec",
+  "gui.industrialvacuum.total_stat": "Total: %s",
+  "gui.industrialvacuum.hit_efficiency": "Hit rate: %s%%"
 }

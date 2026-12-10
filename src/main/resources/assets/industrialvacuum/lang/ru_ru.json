@@ -64,5 +64,15 @@
   "gui.industrialvacuum.target_limit": "Целей: %s / %s",
   "gui.industrialvacuum.actual_ray_rate": "Лучи / с (20 TPS)",
   "gui.industrialvacuum.actual_hit_rate": "Попадания / с",
-  "gui.industrialvacuum.profiles": "Профиль мощности"
+  "gui.industrialvacuum.profiles": "Профиль мощности",
+  "gui.industrialvacuum.machine_status": "Состояние",
+  "gui.industrialvacuum.state_0": "Поиск предметов",
+  "gui.industrialvacuum.state_1": "Выключен",
+  "gui.industrialvacuum.state_2": "Нет амбара",
+  "gui.industrialvacuum.state_3": "Амбар заполнен",
+  "gui.industrialvacuum.state_4": "Нет энергии",
+  "gui.industrialvacuum.state_5": "Всасывание",
+  "gui.industrialvacuum.collection_rate": "Собрано / с",
+  "gui.industrialvacuum.total_stat": "Всего: %s",
+  "gui.industrialvacuum.hit_efficiency": "Попадания: %s%%"
 }

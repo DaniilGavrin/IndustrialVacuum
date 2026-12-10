@@ -15,7 +15,17 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
     private Button toggle,debug,area;
     private PerformanceSlider rays,speed;
     private float scale=1;
-    private int w,h,leftW,rightX,rightW,footer,mainY,mainH,cell;
+    private int w,h,leftW,rightX,rightW,footer,mainY,mainH,cell,chartY,chartH;
+    private final int[][] history=new int[3][60];
+    private int samples,head,sampleTicks;
+    private boolean charts;
+    @Override protected void containerTick(){
+        super.containerTick();
+        if(++sampleTicks>=20){sampleTicks=0;
+            history[0][head]=menu.measuredRays();history[1][head]=menu.measuredHits();history[2][head]=menu.measuredCollected();
+            head=(head+1)%60;samples=Math.min(60,samples+1);
+        }
+    }
     public VacuumScreen(VacuumMenu menu,Inventory inventory,Component title){super(menu,inventory,title);}
     private int px(float n){return Math.round(n*scale);}
     private Button action(int x,int y,int width,int height,Component text,int id){
@@ -34,11 +44,14 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
     @Override protected void init(){
         super.init();
         // Scale the CONTENT, not just the frame. Retain the full viewport.
-        scale=Math.max(1f,Math.min(imageWidth/416f,imageHeight/282f));
+        scale=Math.min(1.0f,Math.min(imageWidth/416f,imageHeight/282f));
         w=(int)(imageWidth/scale);h=(int)(imageHeight/scale);
-        footer=h-25;mainY=70;mainH=footer-mainY-6;
+        footer=h-25;mainY=70;
+        charts=h>=345;
+        mainH=charts?Math.min(190,Math.max(168,(footer-mainY)*52/100)):footer-mainY-6;
+        chartY=mainY+mainH+6;chartH=footer-chartY-6;
         leftW=(w-28)/2;rightX=18+leftW;rightW=w-rightX-10;
-        cell=(leftW-16)/2;
+        cell=Math.min(105,(leftW-16)/2);
         for(int i=0;i<6;i++){
             int x=17+(i%2)*cell,y=mainY+26+(i/2)*25;
             adjust[i*2]=action(x,y,16,15,Component.literal("-"),i*2);
@@ -48,9 +61,9 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
         toggle=action(10,footer,third,19,tr("turn_off_short"),VacuumMenu.TOGGLE);
         debug=action(15+third,footer,third,19,tr("rays_off"),VacuumMenu.DEBUG);
         area=action(20+2*third,footer,w-30-2*third,19,tr("area_off"),VacuumMenu.AREA);
-        rays=addRenderableWidget(new PerformanceSlider(rightX+8,mainY+26,rightW-16,0));
-        speed=addRenderableWidget(new PerformanceSlider(rightX+8,mainY+61,rightW-16,1));
-        int pw=(rightW-19)/4;
+        rays=addRenderableWidget(new PerformanceSlider(rightX+8,mainY+26,Math.min(320,rightW-16),0));
+        speed=addRenderableWidget(new PerformanceSlider(rightX+8,mainY+61,Math.min(320,rightW-16),1));
+        int pw=(Math.min(320,rightW-16)-3)/4;
         for(int i=0;i<4;i++)presets[i]=action(rightX+8+i*(pw+1),mainY+97,pw,17,Component.literal(""+(i+1)),15+i);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
@@ -87,12 +100,38 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
             int x=17+(i%2)*cell,y=mainY+26+(i/2)*25;
             fill(g,x+17,y,Math.max(1,cell-38),15,BODY);
         }
-        int dy=mainY+105,dh=mainH-110;
-        if(dh>=30)diagram(g,17,dy,leftW-14,dh);
+        int dx=leftW>=310?17+2*cell+5:17;
+        int dy=leftW>=310?mainY+17:mainY+105;
+        int dh=leftW>=310?mainH-24:mainH-110;
+        int dw=10+leftW-dx-7;
+        if(dh>=30&&dw>=60)diagram(g,dx,dy,dw,dh);
         if(mainH>=146){
             int y=mainY+122;
             fill(g,rightX+8,y,rightW-16,1,EDGE);
-            progress(g,rightX+8,y+18,rightW-16,5,menu.measuredRays(),menu.rayBudget()*20L,CYAN);
+            progress(g,rightX+8,y+18,Math.min(320,rightW-16),5,menu.measuredRays(),menu.rayBudget()*20L,CYAN);
+        }
+        if(charts){for(int i=0;i<3;i++)chart(g,i);}
+    }
+    private int graphX(int i){return 10+i*((w-20)/3);}
+    private int graphW(int i){return i==2?w-10-graphX(i):(w-20)/3-5;}
+    private int graphColor(int i){return i==0?CYAN:i==1?0xff83aaff:0xff7dd7a0;}
+    private int graphMax(int i){int max=i==0?menu.rayBudget()*20:1;for(int n:history[i])max=Math.max(max,n);return Math.max(1,max);}
+    private void chart(GuiGraphics g,int i){
+        int x=graphX(i),width=graphW(i),y=chartY,height=chartH;
+        tile(g,x,y,width,height);
+        int gx=x+8,gy=y+33,gw=width-16,gh=height-51;
+        if(gh<8)return;
+        fill(g,gx,gy,gw,gh,BODY);
+        for(int k=0;k<=4;k++)fill(g,gx,gy+(gh-1)*k/4,gw,1,EDGE);
+        int max=graphMax(i),color=graphColor(i);
+        int prevX=0,prevY=0;
+        for(int n=0;n<samples;n++){
+            int idx=(head-samples+n+60)%60;
+            int xx=gx+(gw-1)*(60-samples+n)/59;
+            int yy=gy+gh-1-(int)Math.round((gh-1)*Math.min(1,history[i][idx]/(double)max));
+            fill(g,xx,yy,1,Math.max(1,gy+gh-yy),0xff26434a);
+            if(n>0){int steps=Math.max(1,Math.max(Math.abs(xx-prevX),Math.abs(yy-prevY)));for(int j=0;j<=steps;j++)fill(g,prevX+(xx-prevX)*j/steps,prevY+(yy-prevY)*j/steps,1,1,color);}
+            prevX=xx;prevY=yy;
         }
     }
     // Top view: position of the vacuum and the true asymmetric X/Z extents.
@@ -135,7 +174,7 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
         metric(g,0,"actual_ray_rate",fmt(menu.measuredRays()),CYAN);
         metric(g,1,"actual_hit_rate",fmt(menu.measuredHits()),TEXT);
         metric(g,2,"energy",fmt(menu.energy())+" / "+fmt(menu.energyMax()),TEXT);
-        metric(g,3,"barn_link",tr(menu.connected()?"connected":"disconnected").getString(),menu.connected()?CYAN:RED);
+        metric(g,3,"machine_status",tr("state_"+Math.max(0,Math.min(5,menu.status()))).getString(),menu.status()==0||menu.status()==5?CYAN:WARN);
         fit(g,tr("working_area").getString(),17,mainY+6,leftW-14,MUTED,1);
         int x=menu.extent(0)+menu.extent(1)+1,z=menu.extent(4)+menu.extent(5)+1;
         int y=menu.extent(2)+(menu.extent(3)==0?0:menu.extent(3)+1);
@@ -156,6 +195,22 @@ public final class VacuumScreen extends IndustrialScreen<VacuumMenu> {
             if(mainH>=165){
                 fit(g,tr("target_limit",menu.targets(),menu.targetLimit()).getString(),rightX+8,yy+28,rightW-16,MUTED,1);
                 fit(g,menu.consumption()+" / "+menu.energyCost()+" FE/t",rightX+8,yy+39,rightW-16,TEXT,1);
+            }
+        }
+        if(charts){
+            String[] keys={"actual_ray_rate","actual_hit_rate","collection_rate"};
+            int[] rates={menu.measuredRays(),menu.measuredHits(),menu.measuredCollected()};
+            String[] totals={fmt(menu.rays()),fmt(menu.hits()),fmt(menu.collected())};
+            for(int i=0;i<3;i++){
+                int xx=graphX(i)+8,ww=graphW(i)-16;
+                fit(g,tr(keys[i]).getString(),xx,chartY+6,ww,MUTED,1);
+                fit(g,fmt(rates[i]),xx,chartY+17,ww,graphColor(i),1.25f);
+                fit(g,tr("total_stat",totals[i]).getString(),xx,chartY+chartH-12,ww,MUTED,1);
+            }
+            if(chartH>=90&&rightW>=180){
+                double hit=menu.measuredRays()==0?0:100.0*menu.measuredHits()/menu.measuredRays();
+                String note=tr("hit_efficiency",String.format(Locale.ROOT,"%.2f",hit)).getString();
+                if(mainH>=180)fit(g,note,rightX+8,mainY+169,rightW-16,MUTED,1);
             }
         }
         g.pose().popPose();

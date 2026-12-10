@@ -7,7 +7,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 
 public final class VacuumMenu extends MachineMenu {
-    private static final int SIZE=33;
+    private static final int SIZE=40;
     public static final int TOGGLE=12,DEBUG=13,AREA=14;
     private final VacuumEntity vacuum;
     public VacuumMenu(int id,Inventory inventory){this(id,inventory,null);}
@@ -23,6 +23,7 @@ public final class VacuumMenu extends MachineMenu {
                 if(i>=0&&i<6)return v.extent(i);
                 if(i>=12&&i<16)return word(v.scannedRays(),i-12);
                 if(i>=16&&i<20)return word(v.rayHits(),i-16);
+                if(i>=36&&i<40)return word(v.collected(),i-36);
                 return switch(i){
                     case 6->word(v.energy().getEnergyStored(),0);
                     case 7->word(v.energy().getMaxEnergyStored(),0);
@@ -43,6 +44,9 @@ public final class VacuumMenu extends MachineMenu {
                     case 30->1;
                     case 31->v.measuredRays();
                     case 32->v.measuredHits();
+                    case 33->v.status();
+                    case 34->word(v.measuredCollected(),0);
+                    case 35->word(v.measuredCollected(),1);
                     default->0;
                 };
             }
@@ -68,6 +72,9 @@ public final class VacuumMenu extends MachineMenu {
     public int scanInterval(){return 1;}
     public int measuredRays(){return data.get(31)&65535;}
     public int measuredHits(){return data.get(32)&65535;}
+    public int status(){return data.get(33);}
+    public int measuredCollected(){return (int)((data.get(34)&65535L)|((data.get(35)&65535L)<<16));}
+    public long collected(){return readWords(36,4);}
     public void performance(Player player,int field,int value){
         if(vacuum!=null&&stillValid(player)){vacuum.performance(field,value);broadcastChanges();}
     }
