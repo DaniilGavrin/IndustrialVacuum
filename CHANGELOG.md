@@ -3,7 +3,8 @@
 ## Unreleased — barn logistics
 
 - External item insertion through standard NeoForge capabilities; top input-only, other faces bidirectional.
-- Native downward barn-to-barn duct forwarding with configurable per-source budget, cached routes, partial transfers and backpressure.
+- Native barn-to-barn duct forwarding at any height with configurable per-source budget, shared directed route cache, cycle detection, partial transfers and backpressure.
+- Sneak-right click outlet diagnostics, including cyclic routes and destination coordinates.
 - Shared bulk inventory accounting with standalone conservation and simulation checks; existing barn NBT remains compatible.
 
 ## 0.1.0 — initial beta candidate

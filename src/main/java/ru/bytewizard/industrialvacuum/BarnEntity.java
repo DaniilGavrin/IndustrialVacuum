@@ -14,8 +14,6 @@ public final class BarnEntity extends BlockEntity {
     private static final int KINDS=64;
     private final BarnStorage<ItemStack> storage=new BarnStorage<>(KINDS,ItemStack::isSameItemSameComponents,s->s.copyWithCount(1));
     private long collected,exported;
-    private DuctNetwork.Route outlet;
-    private long outletRevision=-1,nextOutlet;
     private int transferCursor;
     private final java.util.Map<BlockPos,Long> connections=new java.util.HashMap<>();
     public void reportConnection(BlockPos pos,long tick){
@@ -86,17 +84,11 @@ public final class BarnEntity extends BlockEntity {
     private void forward(ServerLevel level){
         int budget=Config.BARN_TRANSFER.get();
         if(total()==0||budget==0)return;
-        long now=level.getGameTime(),rev=DuctNetwork.revision(level);
-        if(rev!=outletRevision||now>=nextOutlet){
-            outletRevision=rev;outlet=DuctNetwork.findOutlet(level,worldPosition);
-            nextOutlet=now+(outlet==null?40:200);
-        }
-        BarnEntity destination=outlet==null?null:outlet.resolve(level);
-        if(destination==null||destination==this||destination.getBlockPos().getY()>=worldPosition.getY()){
-            // A chunk may have unloaded since discovery. Never force-load it.
-            if(outlet!=null){outlet=null;nextOutlet=now+40;}
-            return;
-        }
+        var decision=DuctNetwork.outlet(level,worldPosition);
+        if(decision.state()!=OutletGraph.State.READY)return;
+        BarnEntity destination=decision.route().resolve(level);
+        // A route may have become unloaded since discovery; keep the items.
+        if(destination==null||destination==this)return;
         if(destination.total()>=destination.capacity())return;
         int moved=0;
         // Visit each identity at most once per tick and rotate the starting slot.
@@ -109,6 +101,18 @@ public final class BarnEntity extends BlockEntity {
             exported+=moved;destination.collected+=moved;
             setChanged();destination.setChanged();
         }
+    }
+
+    public net.minecraft.network.chat.Component outletStatus(ServerLevel level){
+        String prefix="message.industrialvacuum.outlet.";
+        if(Config.BARN_TRANSFER.get()==0)return net.minecraft.network.chat.Component.translatable(prefix+"disabled");
+        var decision=DuctNetwork.outlet(level,worldPosition);
+        if(decision.state()!=OutletGraph.State.READY)
+            return net.minecraft.network.chat.Component.translatable(prefix+decision.state().name().toLowerCase(java.util.Locale.ROOT));
+        BarnEntity destination=decision.route().resolve(level);
+        if(destination==null)return net.minecraft.network.chat.Component.translatable(prefix+"unavailable");
+        BlockPos p=destination.getBlockPos();
+        return net.minecraft.network.chat.Component.translatable(prefix+(destination.total()>=destination.capacity()?"full":"ready"),p.getX(),p.getY(),p.getZ());
     }
 
     @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider registries){
@@ -131,7 +135,7 @@ public final class BarnEntity extends BlockEntity {
             if(!key.isEmpty())storage.restore(i,key,n);
         }
         collected=tag.getLong("Collected");exported=tag.getLong("Exported");
-        outlet=null;outletRevision=-1;nextOutlet=0;transferCursor=0;
+        transferCursor=0;
     }
     public void dropContents(Level level,BlockPos pos){
         for(int i=0;i<KINDS;i++)while(storage.amount(i)>0){

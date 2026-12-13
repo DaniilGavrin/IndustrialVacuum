@@ -1,4 +1,11 @@
 {
+  "message.industrialvacuum.outlet.disabled": "Barn outlet: forwarding disabled",
+  "message.industrialvacuum.outlet.no_route": "Barn outlet: no destination",
+  "message.industrialvacuum.outlet.cycle": "Barn outlet: blocked — cyclic route",
+  "message.industrialvacuum.outlet.limit": "Barn outlet: blocked — route verification limit",
+  "message.industrialvacuum.outlet.unavailable": "Barn outlet: route unavailable",
+  "message.industrialvacuum.outlet.full": "Barn outlet: destination %s %s %s full",
+  "message.industrialvacuum.outlet.ready": "Barn outlet: destination %s %s %s",
   "itemGroup.industrialvacuum": "Industrial Vacuum",
   "block.industrialvacuum.vacuum": "Industrial Vacuum",
   "block.industrialvacuum.barn": "Industrial Barn",

@@ -174,3 +174,12 @@ tasks.register('verifyBarnStorage', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 tasks.named('check') { dependsOn tasks.named('verifyBarnStorage') }
+
+// Directed graph checks are also independent of the Minecraft runtime.
+tasks.register('verifyOutletGraph', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.bytewizard.industrialvacuum.OutletGraphCheck'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('check') { dependsOn tasks.named('verifyOutletGraph') }

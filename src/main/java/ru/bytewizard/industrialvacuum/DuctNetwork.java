@@ -8,7 +8,11 @@ import java.util.*;
 final class DuctNetwork {
     private static final int LIMIT=4096;
     private static final Map<Level,Long> REVISIONS=new WeakHashMap<>();
-    static void invalidate(Level level) { if(!level.isClientSide) REVISIONS.merge(level,1L,Long::sum); }
+    private record OutletEpoch(long revision,long bucket,OutletGraph<BlockPos,Route> graph) {}
+    private static final Map<Level,OutletEpoch> OUTLETS=new WeakHashMap<>();
+    static void invalidate(Level level) {
+        if(!level.isClientSide){REVISIONS.merge(level,1L,Long::sum);OUTLETS.remove(level);}
+    }
     static long revision(Level level) { return REVISIONS.getOrDefault(level,0L); }
     record Route(BlockPos barn,List<BlockPos> ducts) {
         BarnEntity resolve(ServerLevel level) {
@@ -20,10 +24,17 @@ final class DuctNetwork {
     static Route find(ServerLevel level,BlockPos vacuum) {
         return findFrom(level,vacuum.above(),null);
     }
-    /** A bottom outlet may only feed a barn strictly lower than its source.
-     * This makes every native barn edge acyclic, even with looped ducts. */
-    static Route findOutlet(ServerLevel level,BlockPos source) {
-        return findFrom(level,source.below(),source);
+    /** All barns use one cached directed graph per world/topology epoch.
+     * No route changes independently of its downstream cycle check.
+     * Periodic refresh also discovers newly loaded chunks. */
+    static OutletGraph.Decision<Route> outlet(ServerLevel level,BlockPos source) {
+        long rev=revision(level),bucket=level.getGameTime()/40;
+        OutletEpoch epoch=OUTLETS.get(level);
+        if(epoch==null||epoch.revision()!=rev||epoch.bucket()!=bucket){
+            epoch=new OutletEpoch(rev,bucket,new OutletGraph<>(256));
+            OUTLETS.put(level,epoch);
+        }
+        return epoch.graph().decide(source.immutable(),p->findFrom(level,p.below(),p),Route::barn);
     }
     private static Route findFrom(ServerLevel level,BlockPos first,BlockPos source) {
         if(!level.hasChunkAt(first)||!level.getBlockState(first).is(IndustrialVacuum.DUCT.get())) return null;
@@ -33,7 +44,7 @@ final class DuctNetwork {
         while(!queue.isEmpty()) {
             BlockPos p=queue.remove();
             BlockPos below=p.below();
-            if((source==null||below.getY()<source.getY())&&level.hasChunkAt(below)
+            if((source==null||!below.equals(source))&&level.hasChunkAt(below)
                     &&level.getBlockEntity(below) instanceof BarnEntity barn&&!barn.isRemoved()) {
                 ArrayList<BlockPos> path=new ArrayList<>();
                 BlockPos step=p;

@@ -1,4 +1,11 @@
 {
+  "message.industrialvacuum.outlet.disabled": "Выход амбара: передача отключена",
+  "message.industrialvacuum.outlet.no_route": "Выход амбара: нет получателя",
+  "message.industrialvacuum.outlet.cycle": "Выход амбара: заблокирован — циклический маршрут",
+  "message.industrialvacuum.outlet.limit": "Выход амбара: заблокирован — лимит проверки маршрута",
+  "message.industrialvacuum.outlet.unavailable": "Выход амбара: маршрут недоступен",
+  "message.industrialvacuum.outlet.full": "Выход амбара: получатель %s %s %s переполнен",
+  "message.industrialvacuum.outlet.ready": "Выход амбара: получатель %s %s %s",
   "itemGroup.industrialvacuum": "Промышленный пылесос",
   "block.industrialvacuum.vacuum": "Промышленный пылесос",
   "block.industrialvacuum.barn": "Промышленный амбар",

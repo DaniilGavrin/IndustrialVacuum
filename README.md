@@ -11,7 +11,7 @@ Industrial item collection for Minecraft: real independent raycasting, physical 
 3. Supply Forge Energy to the vacuum from a non-bottom side.
 4. Configure the area and performance with an empty-hand right click.
 5. Extract items from any non-top side of the barn with compatible item transport. Mekanism logistical transporters can use Pull mode. Insert items through any face; the top is input-only.
-6. For native barn-to-barn transfer, connect a duct **below** the source barn to a duct **above** a strictly lower destination barn. Keep the floor's vacuum inlet network separate from its bottom outlet when a specific intermediate barn is required.
+6. For native barn-to-barn transfer, connect a duct **below** the source barn to a duct **above** the destination barn (at any height). Keep the floor's vacuum inlet network separate from its bottom outlet when a specific intermediate barn is required.
 
 Mekanism is optional. The mod uses standard NeoForge energy and item capabilities. Install the same build on both the client and the server.
 
@@ -32,7 +32,7 @@ Energy is required for scanning, and charged during active suction. Under the de
 
 ## Barn forwarding
 
-A bottom outlet automatically forwards to the nearest reachable lower barn (by duct distance). Ducts can turn or branch, but the destination barn must have a lower Y coordinate than the source. This prevents native forwarding cycles without requiring a controller. Use one intended receiver per outlet network; a full receiver pauses forwarding rather than choosing an alternative. An unloaded or disconnected receiver pauses forwarding too. Routes are cached and refreshed on topology changes or periodically; no chunks are force-loaded.
+A bottom outlet automatically forwards to the nearest reachable other barn (by duct distance), regardless of Y coordinate. Ducts can turn, rise, descend or branch. The native graph is directed from each barn's bottom outlet to a receiver's top inlet. Self-destinations are excluded. Before forwarding, the shared per-world routing cache checks the entire downstream chain, including empty barns. Cycles and chains feeding a cycle are blocked, as are chains whose safety cannot be established within the 256-node uncached verification budget. The graph is refreshed on topology changes and every 40 ticks; each transfer also validates the cached physical path. No chunks are force-loaded. Use one intended receiver per outlet network; a full receiver pauses forwarding rather than choosing an alternative. Keep each floor's vacuum inlet separate from its bottom outlet if a specific intermediate barn is required. Sneak-right click a barn with an empty hand to see its outlet destination or the blocking reason. External pipe networks are not included in the native cycle check.
 
 Each source barn forwards up to `barnTransferPerTick` items per tick (default 256; 0 disables forwarding; maximum 4096) from the server TOML. Several floor barns may feed one central barn. No item entities or FE are consumed by this transfer. The destination credits only the available quantity and the source debits exactly that quantity. All incoming paths share the same capacity and 64 identity slots. Existing contents and NBT format are unchanged. External item handlers support simulated insertion/extraction; input counts appear in the existing collected telemetry and native transfers count as source exports and destination receipts. The top face accepts input but cannot extract; other faces can do both.
 
