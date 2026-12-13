@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — directed vacuum scanner
+
+- One spatial item query per active vacuum tick with spare target capacity; direct visibility tests replace blind rays and per-ray entity lookups.
+- Distance/stack priority, persistent fair cursor and short blocked-target retry delay.
+- Retains physical suction, per-tick collision revalidation, claim protection and all tier/settings limits.
+- Standalone target-order regression checks.
+
 ## Unreleased — barn logistics
 
 - External item insertion through standard NeoForge capabilities; top input-only, other faces bidirectional.

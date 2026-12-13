@@ -1,6 +1,6 @@
 # Industrial Vacuum
 
-Industrial item collection for Minecraft: real independent raycasting, physical suction, duct networks and virtual resource storage.
+Industrial item collection for Minecraft: directed visibility raycasting, physical suction, duct networks and virtual resource storage.
 
 **Target:** Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21. Initial beta candidate, version 0.1.0.
 
@@ -27,6 +27,8 @@ Mekanism is optional. The mod uses standard NeoForge energy and item capabilitie
 *Default configuration. Actual target limits also depend on ray budget and server configuration. Barns support up to 64 distinct item identities including item components.
 
 Each vacuum has independent speed and ray-budget controls. Higher-tier machines can run lower-tier presets. Each side of the working area is independently adjustable from 0 to 32 blocks (at least one block below). The intake still faces down. Walls and unloaded chunks constrain actual scanning. No forced chunk loading.
+
+The scanner queries the working volume's item entities at most once per tick, and directs real visibility rays at eligible item hitbox centers. The existing ray setting caps new visibility tests per tick. Nearby and larger stacks are preferred; every fourth attempted candidate uses a persistent round-robin cursor. Blocked or unloaded candidates are retried after 10 ticks. Already captured items are still checked against collision geometry every tick and physically pulled to the intake. Ray statistics count executed acquisition traces, not active-target validation traces; the previous blind-ray hit-rate baseline is not directly comparable. Tier limits, saved settings, FE formula and barn behavior are unchanged.
 
 Energy is required for scanning, and charged during active suction. Under the default configuration, active cost is ceil(100 × max(rays/48, speed/0.75)) FE/t. Rates displayed per second are normalized to 20 game ticks. Actual wall-clock rates depend on TPS.
 
@@ -55,7 +57,7 @@ Operator commands:
 /industrialvacuum debug area status
 ```
 
-Debug colors: blue = unobstructed ray, red = block collision, green = item hit. Ray diagnostics are player-local; enabling them can increase network/GPU load. The area overlay shows the configured volume, not guaranteed unobstructed coverage.
+Debug colors: red = block collision, green = item hit (directed acquisition no longer casts empty blue rays). Ray diagnostics are player-local; enabling them can increase network/GPU load. The area overlay shows the configured volume, not guaranteed unobstructed coverage.
 
 ## Crafting and storage
 

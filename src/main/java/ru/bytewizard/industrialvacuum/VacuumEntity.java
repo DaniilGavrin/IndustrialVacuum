@@ -53,7 +53,10 @@ public final class VacuumEntity extends BlockEntity {
             rateTick=tick;rateRays=scannedRays;rateHits=rayHits;rateCollected=collected;
         }
     }
-    private long scanCursor;
+    private static final long BLOCKED_RETRY_TICKS=10;
+    private final TargetScanOrder<ItemEntity> scanOrder=new TargetScanOrder<>();
+    private final Map<UUID,Long> retryAfter=new HashMap<>();
+    private long nextRetryPrune;
     private long scannedRays, rayHits;
     private final VacuumVisuals visuals=new VacuumVisuals();
     // -X,+X,-Y,+Y,-Z,+Z. Null until initialized from server defaults.
@@ -126,7 +129,7 @@ public final class VacuumEntity extends BlockEntity {
             if(d.getLong(CLAIM)==worldPosition.asLong()){d.remove(CLAIM);d.remove(UNTIL);}
         }
     }
-    private void clear(ServerLevel level){for(UUID id:targets)release(level,id);targets.clear();}
+    private void clear(ServerLevel level){for(UUID id:targets)release(level,id);targets.clear();retryAfter.clear();}
     private boolean canClaim(ItemEntity item,long now){
         CompoundTag d=item.getPersistentData();
         return !d.contains(UNTIL)||d.getLong(UNTIL)<=now||d.getLong(CLAIM)==worldPosition.asLong();
@@ -134,14 +137,38 @@ public final class VacuumEntity extends BlockEntity {
     private void claim(ItemEntity item,long now){
         CompoundTag d=item.getPersistentData();d.putLong(CLAIM,worldPosition.asLong());d.putLong(UNTIL,now+20);
     }
-    private boolean clearRay(ServerLevel level,Vec3 from,ItemEntity item){
-        Vec3 to=center(item);
-        int x0=((int)Math.floor(Math.min(from.x,to.x)))>>4,x1=((int)Math.floor(Math.max(from.x,to.x)))>>4;
-        int z0=((int)Math.floor(Math.min(from.z,to.z)))>>4,z1=((int)Math.floor(Math.max(from.z,to.z)))>>4;
-        for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)if(!level.hasChunk(x,z))return false;
-        return level.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,item)).getType()==HitResult.Type.MISS;
-    }
     private Vec3 center(ItemEntity e){return e.getBoundingBox().getCenter();}
+    private void scanTargets(ServerLevel level,BarnEntity barn,AABB area,Vec3 mouth,long now){
+        if(now>=nextRetryPrune){
+            retryAfter.values().removeIf(until->until<=now);
+            nextRetryPrune=now+20;
+        }
+        // The entity section index is queried at most once per vacuum per tick.
+        // No blind rays, and no entity query inside the visibility trace.
+        List<TargetScanOrder.Candidate<ItemEntity>> candidates=new ArrayList<>();
+        for(ItemEntity item:level.getEntitiesOfClass(ItemEntity.class,area,ItemEntity::isAlive)){
+            UUID id=item.getUUID();
+            if(targets.contains(id)||!canClaim(item,now)||retryAfter.getOrDefault(id,0L)>now)continue;
+            if(item.getItem().isEmpty()||barn.room(item.getItem())<=0)continue;
+            candidates.add(new TargetScanOrder.Candidate<>(item.getId(),mouth.distanceToSqr(center(item)),item.getItem().getCount(),item));
+        }
+        var batch=scanOrder.begin(candidates);
+        // Keep the existing per-tier ray budget as the upper bound on new LOS tests.
+        for(int i=0;i<rayBudget()&&targets.size()<targetLimit();i++){
+            ItemEntity item=batch.next();
+            if(item==null)break;
+            VacuumScanner.CastResult result=VacuumScanner.cast(level,mouth,item,visuals);
+            if(result!=VacuumScanner.CastResult.UNLOADED)scannedRays++;
+            if(result==VacuumScanner.CastResult.HIT){
+                rayHits++;
+                claim(item,now);
+                targets.add(item.getUUID());
+            }else{
+                // Failed candidates cannot consume the entire budget every tick.
+                retryAfter.put(item.getUUID(),now+BLOCKED_RETRY_TICKS);
+            }
+        }
+    }
     private void work(ServerLevel level){
         initExtents();
         consumption=0;
@@ -160,32 +187,19 @@ public final class VacuumEntity extends BlockEntity {
         AABB area=workingArea();
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
             UUID id=it.next();Entity e=level.getEntity(id);
-            if(!(e instanceof ItemEntity item)||!item.isAlive()||!area.intersects(item.getBoundingBox())||barn.room(item.getItem())==0||!canClaim(item,now)||!clearRay(level,mouth,item)){
+            if(!(e instanceof ItemEntity item)||!item.isAlive()||!area.intersects(item.getBoundingBox())||barn.room(item.getItem())==0||!canClaim(item,now)){
+                release(level,id);it.remove();continue;
+            }
+            // Revalidate active suction every tick: newly placed walls still stop items.
+            if(VacuumScanner.cast(level,mouth,item,null)!=VacuumScanner.CastResult.HIT){
+                retryAfter.put(id,now+BLOCKED_RETRY_TICKS);
                 release(level,id);it.remove();
             }
         }
         while(targets.size()>targetLimit()){
             UUID id=targets.iterator().next();release(level,id);targets.remove(id);
         }
-        { // Per-tick budget: no legacy scanIntervalTicks throttling.
-            // Directions are generated independently of the items in the room.
-            // A target can enter the suction set ONLY after a scanning ray hits its AABB.
-            for(int i=0;i<rayBudget() && targets.size()<targetLimit();i++){
-                long sample=++scanCursor;
-                Vec3 end=VacuumScanner.endpoint(area,mouth,sample,worldPosition.asLong());
-                VacuumScanner.CastResult result=VacuumScanner.cast(level,mouth,end,visuals);
-                if(!result.executed())continue;
-                scannedRays++;
-                ItemEntity hit=result.item();
-                if(hit!=null){
-                    rayHits++;
-                    if(!targets.contains(hit.getUUID())&&canClaim(hit,now)&&barn.room(hit.getItem())>0){
-                        claim(hit,now);
-                        targets.add(hit.getUUID());
-                    }
-                }
-            }
-        }
+        if(targets.size()<targetLimit())scanTargets(level,barn,area,mouth,now);
         if(targets.isEmpty()||!power.consume(energyCost()))return;
         consumption=energyCost();status=5;
         for(Iterator<UUID> it=targets.iterator();it.hasNext();){
