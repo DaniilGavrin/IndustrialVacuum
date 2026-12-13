@@ -69,6 +69,6 @@ public final class IndustrialVacuum {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, VACUUM_BE.get(),
             (be, side) -> side == net.minecraft.core.Direction.DOWN ? null : be.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BARN_BE.get(),
-            (be, side) -> side == net.minecraft.core.Direction.UP ? null : be.output());
+            (be, side) -> be.items(side));
     }
 }

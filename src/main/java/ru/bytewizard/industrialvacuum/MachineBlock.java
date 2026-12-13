@@ -25,7 +25,9 @@ public final class MachineBlock extends BaseEntityBlock {
         return vacuum ? new VacuumEntity(pos, state) : new BarnEntity(pos, state);
     }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return !level.isClientSide && vacuum ? createTickerHelper(type, IndustrialVacuum.VACUUM_BE.get(), VacuumEntity::tick) : null;
+        if(level.isClientSide)return null;
+        return vacuum ? createTickerHelper(type, IndustrialVacuum.VACUUM_BE.get(), VacuumEntity::tick)
+            : createTickerHelper(type, IndustrialVacuum.BARN_BE.get(), BarnEntity::tick);
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return Block.box(1, 1, 1, 15, 16, 15);

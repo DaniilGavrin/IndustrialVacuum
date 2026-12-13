@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — barn logistics
+
+- External item insertion through standard NeoForge capabilities; top input-only, other faces bidirectional.
+- Native downward barn-to-barn duct forwarding with configurable per-source budget, cached routes, partial transfers and backpressure.
+- Shared bulk inventory accounting with standalone conservation and simulation checks; existing barn NBT remains compatible.
+
 ## 0.1.0 — initial beta candidate
 
 - Four vacuum tiers with independent ray budget and suction speed settings, presets and persistent per-block working areas.

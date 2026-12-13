@@ -25,7 +25,8 @@ public final class DuctBlock extends Block {
     }
     static boolean connects(BlockState neighbor, Direction direction) {
         return neighbor.getBlock() instanceof DuctBlock ||
-            direction == Direction.DOWN && neighbor.getBlock() instanceof MachineBlock;
+            direction == Direction.DOWN && neighbor.getBlock() instanceof MachineBlock ||
+            direction == Direction.UP && neighbor.getBlock() instanceof MachineBlock machine && !machine.isVacuum();
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockState state=defaultBlockState();

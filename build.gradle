@@ -165,3 +165,12 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// Standalone bulk storage verification; no game bootstrap or registries required.
+tasks.register('verifyBarnStorage', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.bytewizard.industrialvacuum.BarnStorageCheck'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+tasks.named('check') { dependsOn tasks.named('verifyBarnStorage') }

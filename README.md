@@ -10,7 +10,8 @@ Industrial item collection for Minecraft: real independent raycasting, physical 
 2. Connect its top to a barn's top through vacuum ducts.
 3. Supply Forge Energy to the vacuum from a non-bottom side.
 4. Configure the area and performance with an empty-hand right click.
-5. Extract items from any non-top side of the barn with compatible item transport. Mekanism logistical transporters can use Pull mode.
+5. Extract items from any non-top side of the barn with compatible item transport. Mekanism logistical transporters can use Pull mode. Insert items through any face; the top is input-only.
+6. For native barn-to-barn transfer, connect a duct **below** the source barn to a duct **above** a strictly lower destination barn. Keep the floor's vacuum inlet network separate from its bottom outlet when a specific intermediate barn is required.
 
 Mekanism is optional. The mod uses standard NeoForge energy and item capabilities. Install the same build on both the client and the server.
 
@@ -28,6 +29,12 @@ Mekanism is optional. The mod uses standard NeoForge energy and item capabilitie
 Each vacuum has independent speed and ray-budget controls. Higher-tier machines can run lower-tier presets. Each side of the working area is independently adjustable from 0 to 32 blocks (at least one block below). The intake still faces down. Walls and unloaded chunks constrain actual scanning. No forced chunk loading.
 
 Energy is required for scanning, and charged during active suction. Under the default configuration, active cost is ceil(100 × max(rays/48, speed/0.75)) FE/t. Rates displayed per second are normalized to 20 game ticks. Actual wall-clock rates depend on TPS.
+
+## Barn forwarding
+
+A bottom outlet automatically forwards to the nearest reachable lower barn (by duct distance). Ducts can turn or branch, but the destination barn must have a lower Y coordinate than the source. This prevents native forwarding cycles without requiring a controller. Use one intended receiver per outlet network; a full receiver pauses forwarding rather than choosing an alternative. An unloaded or disconnected receiver pauses forwarding too. Routes are cached and refreshed on topology changes or periodically; no chunks are force-loaded.
+
+Each source barn forwards up to `barnTransferPerTick` items per tick (default 256; 0 disables forwarding; maximum 4096) from the server TOML. Several floor barns may feed one central barn. No item entities or FE are consumed by this transfer. The destination credits only the available quantity and the source debits exactly that quantity. All incoming paths share the same capacity and 64 identity slots. Existing contents and NBT format are unchanged. External item handlers support simulated insertion/extraction; input counts appear in the existing collected telemetry and native transfers count as source exports and destination receipts. The top face accepts input but cannot extract; other faces can do both.
 
 ## Terminals and visuals
 

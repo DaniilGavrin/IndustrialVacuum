@@ -13,12 +13,19 @@ final class DuctNetwork {
     record Route(BlockPos barn,List<BlockPos> ducts) {
         BarnEntity resolve(ServerLevel level) {
             if (!level.hasChunkAt(barn)) return null;
-            for (BlockPos p:ducts) if(!level.hasChunkAt(p)) return null;
+            for (BlockPos p:ducts) if(!level.hasChunkAt(p)||!level.getBlockState(p).is(IndustrialVacuum.DUCT.get())) return null;
             return level.getBlockEntity(barn) instanceof BarnEntity b && !b.isRemoved() ? b : null;
         }
     }
     static Route find(ServerLevel level,BlockPos vacuum) {
-        BlockPos first=vacuum.above();
+        return findFrom(level,vacuum.above(),null);
+    }
+    /** A bottom outlet may only feed a barn strictly lower than its source.
+     * This makes every native barn edge acyclic, even with looped ducts. */
+    static Route findOutlet(ServerLevel level,BlockPos source) {
+        return findFrom(level,source.below(),source);
+    }
+    private static Route findFrom(ServerLevel level,BlockPos first,BlockPos source) {
         if(!level.hasChunkAt(first)||!level.getBlockState(first).is(IndustrialVacuum.DUCT.get())) return null;
         ArrayDeque<BlockPos> queue=new ArrayDeque<>();
         Map<BlockPos,BlockPos> parent=new HashMap<>();
@@ -26,7 +33,8 @@ final class DuctNetwork {
         while(!queue.isEmpty()) {
             BlockPos p=queue.remove();
             BlockPos below=p.below();
-            if(level.hasChunkAt(below)&&level.getBlockEntity(below) instanceof BarnEntity) {
+            if((source==null||below.getY()<source.getY())&&level.hasChunkAt(below)
+                    &&level.getBlockEntity(below) instanceof BarnEntity barn&&!barn.isRemoved()) {
                 ArrayList<BlockPos> path=new ArrayList<>();
                 BlockPos step=p;
                 while(true) { path.add(step); if(step.equals(first)) break; step=parent.get(step); }
